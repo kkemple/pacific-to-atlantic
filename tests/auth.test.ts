@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, test } from "node:test";
 import { readSession, setSleeperForTests, signSession } from "../src/server/auth";
 import { adminGate } from "../src/server/gate";
 import { dispatchAdmin } from "../src/server/handlers";
+import { sameOrigin } from "../src/server/http";
 import { formRequest, login, PASSWORD, SECRET, withStores } from "./helpers";
 
 const sleeps: number[] = [];
@@ -132,6 +133,31 @@ describe("auth fail closed", { concurrency: false }, () => {
       assert.equal(saved.headers.get("location"), "/admin");
       const raw = await stores.privateStore.getText("state");
       assert.ok(raw);
+    });
+  });
+
+  test("sameOrigin rejects Origin null and a foreign origin", async () => {
+    const nullOrigin = new Request("https://trip.example/api/admin/login", {
+      method: "POST",
+      headers: {
+        "content-type": "application/x-www-form-urlencoded",
+        origin: "null",
+      },
+      body: new URLSearchParams({ password: "x" }),
+    });
+    const foreign = new Request("https://trip.example/api/admin/login", {
+      method: "POST",
+      headers: {
+        "content-type": "application/x-www-form-urlencoded",
+        origin: "https://evil.example",
+      },
+      body: new URLSearchParams({ password: "x" }),
+    });
+    assert.equal(sameOrigin(nullOrigin), false);
+    assert.equal(sameOrigin(foreign), false);
+    await withStores(async () => {
+      assert.equal((await dispatchAdmin("login", nullOrigin)).status, 403);
+      assert.equal((await dispatchAdmin("login", foreign)).status, 403);
     });
   });
 
