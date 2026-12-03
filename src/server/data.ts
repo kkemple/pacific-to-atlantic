@@ -327,8 +327,8 @@ export async function addLog(input: {
     if (input.photo.bytes.byteLength > MAX_PHOTO_BYTES) throw new Error("Unsupported photo.");
     const stripped = stripImageMetadata(input.photo.bytes, input.photo.type);
     pending = { id: randomUUID(), type: input.photo.type, bytes: stripped };
-    // Bytes go in under an unguessable key before the trip document points at them.
-    // If the compare-and-set loses, the key is deleted and the log entry is never published.
+    // The key is unguessable and the trip document does not point at it until the save below.
+    // A byte-write failure therefore cannot leave a log row, even if a later compare-and-set would also fail.
     await privateStore().setBytes(photoKey(pending.id), pending.bytes);
   }
   trip.logs.push({

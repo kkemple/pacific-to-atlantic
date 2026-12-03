@@ -32,10 +32,25 @@ export type StorePair = {
 const localStores = new AsyncLocalStorage<StorePair>();
 let casFailures = 0;
 let byteFailures = 0;
+let casCalls = 0;
+let casFailOn = 0;
 
 /** Test hook: the next memory compare-and-set calls return false and write nothing. */
 export function failNextCompareAndSet(times = 1): void {
   casFailures += times;
+}
+
+/** Test hook: the Nth memory compare-and-set (1-based) returns false and writes nothing. */
+export function failCompareAndSetOnCall(n: number): void {
+  casCalls = 0;
+  casFailOn = n;
+}
+
+export function resetStoreFaults(): void {
+  casFailures = 0;
+  byteFailures = 0;
+  casCalls = 0;
+  casFailOn = 0;
 }
 
 /** Test hook: the next memory byte writes throw and store nothing. */
@@ -113,6 +128,11 @@ function memoryKv(): Kv {
       text.set(key, { text: value, etag: String(sequence) });
     },
     async compareAndSetText(key, value, expectedEtag) {
+      casCalls += 1;
+      if (casFailOn > 0 && casCalls === casFailOn) {
+        casFailOn = 0;
+        return false;
+      }
       if (casFailures > 0) {
         casFailures -= 1;
         return false;

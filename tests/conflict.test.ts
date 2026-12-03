@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { beforeEach, describe, test } from "node:test";
 import { addLog, readPrivate, readPublic, saveLeg } from "../src/server/data";
-import { failNextCompareAndSet, failNextSetBytes } from "../src/server/store";
+import { failCompareAndSetOnCall, failNextCompareAndSet, failNextSetBytes, resetStoreFaults } from "../src/server/store";
 import { withStores } from "./helpers";
 
 const PNG = Buffer.from(
@@ -10,6 +10,7 @@ const PNG = Buffer.from(
 );
 
 beforeEach(() => {
+  resetStoreFaults();
   process.env.PTA_STORE = "memory";
   process.env.ADMIN_PASSWORD = "correct-horse-battery";
   process.env.SESSION_SECRET = "session-secret-for-tests";
@@ -75,6 +76,31 @@ describe("conditional trip save", () => {
         }),
       );
       assert.equal((await readPublic()).logs.length, 0);
+      assert.deepEqual(await stores.privateStore.listByteKeys(), []);
+    });
+  });
+
+  test("setBytes failure plus a failed rollback leaves no log row and no photoId", async () => {
+    await withStores(async (stores) => {
+      await readPublic();
+      failNextSetBytes();
+      failCompareAndSetOnCall(2);
+      await assert.rejects(() =>
+        addLog({
+          legId: "sf-reno",
+          body: "The pass was clear",
+          photo: { bytes: PNG, type: "image/png" },
+        }),
+      );
+      const pub = await readPublic();
+      assert.equal(pub.logs.length, 0);
+      assert.equal(
+        pub.logs.some((entry) => entry.photoId),
+        false,
+      );
+      const raw = (await stores.privateStore.getText("state")) ?? "";
+      assert.equal(raw.includes("photo/"), false);
+      assert.equal(/"photoId":"[^"]+"/.test(raw), false);
       assert.deepEqual(await stores.privateStore.listByteKeys(), []);
     });
   });

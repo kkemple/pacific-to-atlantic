@@ -20,7 +20,7 @@ Production is an on-demand Astro app on Netlify (`output: "server"`, `@astrojs/n
 npm run check      # astro check
 npm run typecheck  # tsc --noEmit
 npm run build
-npm test           # refuses to run when dist/ is older than src/pages
+npm test           # refuses to run when dist/ is older than src, astro.config.ts, package.json, or tsconfig.json
 npm run verify     # check, typecheck, build, test
 ```
 
