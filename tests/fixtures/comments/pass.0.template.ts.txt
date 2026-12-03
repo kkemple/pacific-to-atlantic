@@ -1,0 +1,4 @@
+const path = "x";
+const tick = `https://example.com/${path}`;
+const inner = `a ${"//"}`;
+const math = `a ${1 / 2}`;

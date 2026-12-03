@@ -11,7 +11,7 @@ import {
 } from "../src/lib/range";
 import { upgradePublishedMiles } from "../src/server/data";
 
-test("safe range is 80 percent of the 5 gallon tank at the claimed mpg", () => {
+test("safe range is 80 percent of 5 gal at 47 mpg", () => {
   assert.equal(safeRangeMiles(5, 47), 188);
   assert.equal(bike.safeRangeMiles, 188);
   assert.equal(gallonsForMiles(188, 47), 4);

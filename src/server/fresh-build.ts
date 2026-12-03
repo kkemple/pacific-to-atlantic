@@ -1,7 +1,6 @@
 import { existsSync, readdirSync, statSync } from "node:fs";
 import path from "node:path";
 
-/** A source file newer than every file in dist means `npm test` would exercise a stale build. */
 export function staleSource(inputs: string[], distDir: string): string | null {
   const sources = inputs.flatMap(listInput);
   const label = sources[0] ?? inputs[0] ?? distDir;

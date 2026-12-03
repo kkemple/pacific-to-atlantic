@@ -1,0 +1,4 @@
+---
+const url = "https://example.com";
+---
+<p>{url}</p>

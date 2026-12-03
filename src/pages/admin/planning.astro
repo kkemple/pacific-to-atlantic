@@ -13,7 +13,7 @@ const trip = await readPublic();
 ---
 
 <AdminShell heading="Planning">
-  <p class="hint">The public page shows the dated nights, hotels, miles, and fuel estimates. These checklist notes stay here. Planning percent on the site is {trip.planningPercent}%.</p>
+  <p class="hint">Checklist. Planning percent on the site is {trip.planningPercent}%.</p>
   <form method="post" action="/api/admin/checklist">
     <input type="hidden" name="intent" value="add" />
     <button class="primary" type="submit">Add an item</button>

@@ -1,7 +1,5 @@
-/** Inferred reserve. Not a Harley-Davidson figure. */
 export const USABLE_TANK_FRACTION = 0.8;
 
-/** Miles from a full tank, keeping the unused fraction in reserve. */
 export function safeRangeMiles(tankGallons: number, mpg: number, usableFraction = USABLE_TANK_FRACTION): number {
   if (tankGallons <= 0 || mpg <= 0 || usableFraction <= 0 || usableFraction > 1) {
     throw new Error("Range inputs must be positive.");
@@ -15,10 +13,6 @@ export function gallonsForMiles(miles: number, mpg: number): number {
   return miles / mpg;
 }
 
-/**
- * Stops after leaving full, before the destination.
- * A leg of exactly one safe range arrives on empty and counts as no extra stop.
- */
 export function fuelStopsForLeg(miles: number, rangeMiles: number): number {
   if (miles < 0 || rangeMiles <= 0) throw new Error("Bad fuel stop inputs.");
   if (miles === 0) return 0;

@@ -1,7 +1,6 @@
 import { adminConfigured, readSession } from "./auth";
 import { isAdminPath, isLoginPath, normalizePath } from "./path";
 
-/** Fail closed: admin routes need a configured server and a valid session. */
 export function adminGate(request: Request, pathname: string): Response | null {
   if (!isAdminPath(pathname) || isLoginPath(pathname)) return null;
   if (adminConfigured() && readSession(request)) return null;

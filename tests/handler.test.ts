@@ -113,6 +113,15 @@ describe("built handler", { concurrency: false }, () => {
     assert.equal(api.headers.get("referrer-policy"), "same-origin");
   });
 
+  test("the public page does not contain a liter tank", async () => {
+    delete process.env.ADMIN_PASSWORD;
+    delete process.env.SESSION_SECRET;
+    const response = await handler(new Request("http://127.0.0.1/"), { ip: "203.0.113.5" });
+    const body = (await response.text()).toLowerCase();
+    assert.equal(/\b5\s*l\b/.test(body), false);
+    assert.equal(body.includes("liter"), false);
+  });
+
   test("every public page from src/pages is rendered and contains no private canaries", async () => {
     delete process.env.ADMIN_PASSWORD;
     delete process.env.SESSION_SECRET;

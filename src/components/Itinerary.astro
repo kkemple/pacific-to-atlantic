@@ -25,13 +25,10 @@ const fuelLines = nights.flatMap((night) => {
     <p>
       {bike.engine}, {bike.displacementCuIn} cu in, {bike.horsepower}, {bike.torque}.
       {bike.weightLb} lb {bike.weightNote.toLowerCase()}.
-      Tank {bike.tankGallons} gal. Claimed {bike.mpg} mpg ({bike.mpgNote.toLowerCase()}).
+      Tank {bike.tankGallons} gal. {bike.mpg} mpg.
     </p>
-    <p>
-      Safe range {bike.safeRangeMiles} miles, inferred: 80% of the tank times the claimed mpg.
-      That is not a Harley figure. A 5 L tank does not match this bike; Harley-Davidson lists 5 gal (about 18.9 L).
-    </p>
-    <p><a href={bike.sourceUrl}>Harley-Davidson spec page</a></p>
+    <p>Safe range {bike.safeRangeMiles} miles.</p>
+    <p><a href={bike.sourceUrl}>Harley-Davidson</a></p>
   </article>
   <ol class="nights">
     {
@@ -45,7 +42,7 @@ const fuelLines = nights.flatMap((night) => {
               <p>
                 <a href={night.url}>{night.hotel}</a>
               </p>
-              <p class="road">{night.parking} Nightly rate not copied. Nothing is booked.</p>
+              {night.parking && <p class="road">{night.parking}</p>}
               {fuel && (
                 <p class="road">
                   {formatMiles(fuel.miles)} mi · {fuel.gallons.toFixed(1)} gal · {formatCents(fuel.costCents)} at the {fuel.region} regular average
@@ -61,7 +58,7 @@ const fuelLines = nights.flatMap((night) => {
     }
   </ol>
   <p class="hint">
-    Fuel dollars use EIA regular gasoline for the week of {formatPlanDate(FUEL_PRICE_WEEK)} ({FUEL_PRICE_SOURCE}).
-    The Super Glide calls for 91 octane, so this is a regular-grade floor. {fuelLines.filter((line) => line.overRange).length} riding days are longer than the safe range.
+    <a href={FUEL_PRICE_SOURCE}>EIA regular gasoline</a>, week of {formatPlanDate(FUEL_PRICE_WEEK)}.
+    {fuelLines.filter((line) => line.overRange).length} riding days are longer than the {bike.safeRangeMiles}-mile safe range.
   </p>
 </section>

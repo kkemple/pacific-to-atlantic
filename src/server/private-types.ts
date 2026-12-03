@@ -1,4 +1,3 @@
-/** Admin-only trip record. Never pass this object to a public template. */
 export type PrivateLeg = {
   stay: string;
   on: string;

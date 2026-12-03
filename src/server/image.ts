@@ -12,10 +12,6 @@ for (let n = 0; n < 256; n += 1) {
   CRC_TABLE[n] = c >>> 0;
 }
 
-/**
- * Rebuild a JPEG or PNG from an allowlist so trailers and unknown chunks cannot carry GPS.
- * Anything else is rejected.
- */
 export function stripImageMetadata(bytes: Uint8Array, type: string): Uint8Array {
   if (type === "image/jpeg") return stripJpeg(bytes);
   if (type === "image/png") return stripPng(bytes);

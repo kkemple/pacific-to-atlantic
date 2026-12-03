@@ -12,7 +12,8 @@
     "map": "node scripts/generate-map.mjs",
     "pretest": "tsx scripts/check-fresh-build.ts",
     "test": "tsx --test tests/*.test.ts",
-    "verify": "npm run check && npm run typecheck && npm run build && npm test"
+    "check:comments": "node scripts/check-no-comments.mjs",
+    "verify": "npm run check && npm run typecheck && npm run build && npm test && npm run check:comments"
   },
   "repository": {
     "type": "git",
