@@ -1,0 +1,35 @@
+{
+  "defaultBranch": "main",
+  "jobs": ["comments", "typecheck", "test", "build", "data-contract", "branch-rules"],
+  "rulesets": [
+    {
+      "enforcement": "active",
+      "target": "branch",
+      "conditions": { "ref_name": { "include": ["~DEFAULT_BRANCH"], "exclude": [] } },
+      "bypass_actors": [],
+      "rules": []
+    }
+  ],
+  "branchRules": [
+    {
+      "type": "pull_request",
+      "parameters": { "strict_required_status_checks_policy": false, "required_status_checks": [] }
+    },
+    {
+      "type": "required_status_checks",
+      "parameters": {
+        "strict_required_status_checks_policy": true,
+        "required_status_checks": [
+          { "context": "comments" },
+          { "context": "typecheck" },
+          { "context": "test" },
+          { "context": "build" },
+          { "context": "data-contract" },
+          { "context": "branch-rules" },
+          { "context": "deploy" }
+        ]
+      }
+    }
+  ],
+  "expect": "extra deploy"
+}

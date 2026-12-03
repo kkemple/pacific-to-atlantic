@@ -1,6 +1,7 @@
 import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import path from "node:path";
+import ts from "typescript";
 
 const codeExt = new Set([".ts", ".tsx", ".js", ".mjs", ".cjs", ".jsx", ".astro", ".html", ".css"]);
 const hashExt = new Set([".yml", ".yaml", ".toml"]);
@@ -352,7 +353,48 @@ function findCloseScript(text = "", i = 0) {
   return text.length;
 }
 
-function scanMarkup(text = "", state = { i: 0, line: 1 }, report = (line = 0) => { void line; }) {
+function blankChunks() {
+  const chunks = [];
+  chunks.push({ text: "", line: 0, scriptKind: ts.ScriptKind.TS });
+  chunks.push({ text: "", line: 0, scriptKind: ts.ScriptKind.TSX });
+  chunks.push({ text: "", line: 0, scriptKind: ts.ScriptKind.JS });
+  chunks.push({ text: "", line: 0, scriptKind: ts.ScriptKind.JSX });
+  chunks.length = 0;
+  return chunks;
+}
+
+function scriptKindForExt(ext = "") {
+  if (ext === ".tsx") return ts.ScriptKind.TSX;
+  if (ext === ".jsx") return ts.ScriptKind.JSX;
+  if (ext === ".js" || ext === ".mjs" || ext === ".cjs") return ts.ScriptKind.JS;
+  return ts.ScriptKind.TS;
+}
+
+function scriptKindFromOpen(openTag = "") {
+  if (/lang\s*=\s*["']tsx["']/i.test(openTag)) return ts.ScriptKind.TSX;
+  return ts.ScriptKind.TS;
+}
+
+function assertionLines(text = "", scriptKind = ts.ScriptKind.TS, startLine = 1) {
+  const hits = [0].slice(0, 0);
+  const source = ts.createSourceFile("scan.ts", text, ts.ScriptTarget.Latest, true, scriptKind);
+  ts.forEachChild(source, function walk(node) {
+    if (ts.isAsExpression(node)) {
+      const typeNode = node.type;
+      const name = ts.isTypeReferenceNode(typeNode) ? typeNode.typeName : undefined;
+      const ident = name !== undefined && ts.isIdentifier(name) ? name : undefined;
+      const allowed =
+        ident !== undefined && ident.escapedText === "const" && ts.isTypeReferenceNode(typeNode) && typeNode.typeArguments === undefined;
+      if (!allowed) hits.push(source.getLineAndCharacterOfPosition(node.getStart(source)).line + startLine);
+    } else if (ts.isTypeAssertionExpression(node) || ts.isNonNullExpression(node) || node.kind === ts.SyntaxKind.AnyKeyword) {
+      hits.push(source.getLineAndCharacterOfPosition(node.getStart(source)).line + startLine);
+    }
+    ts.forEachChild(node, walk);
+  });
+  return hits;
+}
+
+function scanMarkup(text = "", state = { i: 0, line: 1 }, report = (line = 0) => { void line; }, scripts = blankChunks()) {
   let quote = "";
   while (state.i < text.length) {
     const c = text[state.i];
@@ -388,9 +430,11 @@ function scanMarkup(text = "", state = { i: 0, line: 1 }, report = (line = 0) =>
     if (isScriptOpen(text, state.i)) {
       const open = text.indexOf(">", state.i);
       if (open === -1) return;
+      const openTag = text.slice(state.i, open + 1);
       state.i = open + 1;
       const stop = findCloseScript(text, state.i);
       const chunk = text.slice(state.i, stop);
+      scripts.push({ text: chunk, line: state.line, scriptKind: scriptKindFromOpen(openTag) });
       const inner = { i: 0, line: state.line };
       scanCode(chunk, inner, (line = 0) => report(line), false);
       const consumed = stop - state.i;
@@ -428,20 +472,25 @@ function frontmatterSpan(text = "") {
 }
 
 function scanAstro(text = "", report = (line = 0) => { void line; }) {
+  const scripts = blankChunks();
   const fence = frontmatterSpan(text);
   if (!fence) {
-    scanMarkup(text, { i: 0, line: 1 }, report);
-    return;
+    scanMarkup(text, { i: 0, line: 1 }, report, scripts);
+  } else {
+    let line = 1;
+    for (let k = 0; k < fence.codeStart; k += 1) if (text[k] === "\n") line += 1;
+    const chunk = text.slice(fence.codeStart, fence.codeEnd);
+    const inner = { i: 0, line };
+    scanCode(chunk, inner, report, false);
+    for (const hit of assertionLines(chunk, ts.ScriptKind.TS, line)) report(hit);
+    let restLine = line;
+    for (let k = 0; k < chunk.length; k += 1) if (chunk[k] === "\n") restLine += 1;
+    for (let k = fence.codeEnd; k < fence.rest; k += 1) if (text[k] === "\n") restLine += 1;
+    scanMarkup(text, { i: fence.rest, line: restLine }, report, scripts);
   }
-  let line = 1;
-  for (let k = 0; k < fence.codeStart; k += 1) if (text[k] === "\n") line += 1;
-  const chunk = text.slice(fence.codeStart, fence.codeEnd);
-  const inner = { i: 0, line };
-  scanCode(chunk, inner, report, false);
-  let restLine = line;
-  for (let k = 0; k < chunk.length; k += 1) if (chunk[k] === "\n") restLine += 1;
-  for (let k = fence.codeEnd; k < fence.rest; k += 1) if (text[k] === "\n") restLine += 1;
-  scanMarkup(text, { i: fence.rest, line: restLine }, report);
+  for (const script of scripts) {
+    for (const hit of assertionLines(script.text, script.scriptKind, script.line)) report(hit);
+  }
 }
 
 function scanHash(text = "", report = (line = 0) => { void line; }) {
@@ -492,119 +541,6 @@ function isDigit(text = "", i = 0) {
   return c !== undefined && c >= "0" && c <= "9";
 }
 
-const unsafeAnyPatterns = [
-  /\bas\s+any\b/,
-  /:\s*any\b/,
-  /\bas\s+unknown\s+as\b/,
-  /\bas\s+(?!const\b)(?:[A-Z]|string\b|number\b|boolean\b|bigint\b|symbol\b|object\b|undefined\b|null\b|unknown\b|never\b|void\b)/,
-];
-
-function unsafeAnyLines(text = "") {
-  const hits = [0].slice(0, 0);
-  let line = 1;
-  let i = 0;
-  let buf = "";
-  const mark = () => {
-    if (unsafeAnyPatterns.some((pattern) => pattern.test(buf))) hits.push(line);
-  };
-  while (i < text.length) {
-    const c = text[i];
-    if (c === undefined) break;
-    const n = text[i + 1];
-    if (c === "\n") {
-      mark();
-      buf = "";
-      line += 1;
-      i += 1;
-      continue;
-    }
-    if (c === "/" && n === "/" && !isSchemeUrl(text, i)) {
-      while (i < text.length && text[i] !== "\n") i += 1;
-      continue;
-    }
-    if (c === "/" && n === "*") {
-      i += 2;
-      while (i < text.length && !(text[i] === "*" && text[i + 1] === "/")) {
-        if (text[i] === "\n") {
-          mark();
-          buf = "";
-          line += 1;
-        }
-        i += 1;
-      }
-      if (i < text.length) i += 2;
-      continue;
-    }
-    if (c === "'" || c === "\"") {
-      i += 1;
-      while (i < text.length && text[i] !== c) {
-        if (text[i] === "\\") {
-          if (text[i + 1] === "\n") {
-            mark();
-            buf = "";
-            line += 1;
-          }
-          i += 2;
-          continue;
-        }
-        if (text[i] === "\n") {
-          mark();
-          buf = "";
-          line += 1;
-        }
-        i += 1;
-      }
-      if (i < text.length) i += 1;
-      continue;
-    }
-    if (c === "`") {
-      i += 1;
-      while (i < text.length && text[i] !== "`") {
-        if (text[i] === "\\") {
-          if (text[i + 1] === "\n") {
-            mark();
-            buf = "";
-            line += 1;
-          }
-          i += 2;
-          continue;
-        }
-        if (text[i] === "$" && text[i + 1] === "{") {
-          i += 2;
-          let depth = 1;
-          while (i < text.length && depth > 0) {
-            const d = text[i];
-            if (d === "{") depth += 1;
-            else if (d === "}") depth -= 1;
-            if (d === "\n") {
-              mark();
-              buf = "";
-              line += 1;
-              i += 1;
-              continue;
-            }
-            if (depth > 0 && d !== undefined) buf += d;
-            i += 1;
-          }
-          continue;
-        }
-        if (text[i] === "\n") {
-          mark();
-          buf = "";
-          line += 1;
-        }
-        i += 1;
-      }
-      if (i < text.length) i += 1;
-      continue;
-    }
-    buf += c;
-    i += 1;
-  }
-  mark();
-  return hits;
-}
-
 function prepareCode(text = "") {
   if (!text.startsWith("#!")) return { text, line: 1, offset: 0 };
   const nl = text.indexOf("\n");
@@ -625,9 +561,8 @@ function scanFile(file = "", text = "") {
   else {
     const prepared = prepareCode(text);
     scanCode(prepared.text, { i: 0, line: prepared.line }, report, false);
-  }
-  if (kind === "code" || kind === "astro") {
-    for (const hit of unsafeAnyLines(text)) report(hit);
+    const ext = path.extname(file).toLowerCase();
+    for (const hit of assertionLines(prepared.text, scriptKindForExt(ext), prepared.line)) report(hit);
   }
   return [...lines].sort((a, b) => a - b);
 }

@@ -13,6 +13,7 @@
     "pretest": "tsx scripts/check-fresh-build.ts",
     "test": "tsx --test tests/*.test.ts",
     "check:comments": "node scripts/check-no-comments.mjs",
+    "check:branch-rules": "node scripts/check-branch-rules.mjs",
     "verify": "npm run check && npm run typecheck && npm run build && npm test && npm run check:comments"
   },
   "repository": {
