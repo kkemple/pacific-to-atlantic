@@ -30,19 +30,19 @@ const regexWords = new Set([
 
 function trackedFiles() {
   const out = execFileSync("git", ["ls-files", "-z"], { encoding: "utf8" });
-  return out.split("\0").filter(Boolean);
+  return out.split("\0").filter((part) => part !== "");
 }
 
-function baseName(file) {
+function baseName(file = "") {
   const slash = Math.max(file.lastIndexOf("/"), file.lastIndexOf("\\"));
   return slash === -1 ? file : file.slice(slash + 1);
 }
 
-function isEnvName(name) {
+function isEnvName(name = "") {
   return name === ".env" || name.startsWith(".env.");
 }
 
-function kindOf(file) {
+function kindOf(file = "") {
   const name = baseName(file);
   if (locks.has(name)) return "";
   if (name.endsWith(".md") || name.endsWith(".mdx")) return "";
@@ -55,7 +55,7 @@ function kindOf(file) {
   return "";
 }
 
-function isBinary(text) {
+function isBinary(text = "") {
   const n = Math.min(text.length, 8000);
   for (let i = 0; i < n; i += 1) {
     if (text.charCodeAt(i) === 0) return true;
@@ -63,17 +63,17 @@ function isBinary(text) {
   return false;
 }
 
-function isIdentStart(c) {
+function isIdentStart(c = "") {
   const x = c.charCodeAt(0);
   return (x >= 65 && x <= 90) || (x >= 97 && x <= 122) || c === "_" || c === "$" || x > 127;
 }
 
-function isIdentPart(c) {
+function isIdentPart(c = "") {
   const x = c.charCodeAt(0);
   return isIdentStart(c) || (x >= 48 && x <= 57);
 }
 
-function isSchemeUrl(text, i) {
+function isSchemeUrl(text = "", i = 0) {
   if (i === 0 || text[i - 1] !== ":") return false;
   let j = i - 2;
   while (j >= 0) {
@@ -94,30 +94,19 @@ function isSchemeUrl(text, i) {
   return (head >= 65 && head <= 90) || (head >= 97 && head <= 122);
 }
 
-function allowedLine(slice) {
-  if (slice.startsWith("///")) {
-    let i = 3;
-    while (slice[i] === " " || slice[i] === "\t") i += 1;
-    return slice.startsWith("<reference", i);
-  }
-  let i = 2;
+function allowedLine(slice = "") {
+  if (!slice.startsWith("///")) return false;
+  let i = 3;
   while (slice[i] === " " || slice[i] === "\t") i += 1;
-  const body = slice.slice(i);
-  return body.startsWith("@ts-expect-error") || body.startsWith("@ts-ignore") || body.startsWith("eslint-disable");
+  return slice.startsWith("<reference", i);
 }
 
-function allowedBlock(inner) {
-  let i = 0;
-  while (inner[i] === " " || inner[i] === "\t" || inner[i] === "\n" || inner[i] === "\r") i += 1;
-  return inner.slice(i).startsWith("eslint-disable");
-}
-
-function lineEnd(text, i) {
+function lineEnd(text = "", i = 0) {
   const at = text.indexOf("\n", i);
   return at === -1 ? text.length : at;
 }
 
-function skipQuoted(text, i, quote, state) {
+function skipQuoted(text = "", i = 0, quote = "", state = { line: 0 }) {
   i += 1;
   while (i < text.length) {
     const c = text[i];
@@ -132,7 +121,7 @@ function skipQuoted(text, i, quote, state) {
   return i;
 }
 
-function skipRegex(text, i, state) {
+function skipRegex(text = "", i = 0, state = { line: 0 }) {
   i += 1;
   let klass = false;
   while (i < text.length) {
@@ -163,7 +152,7 @@ function skipRegex(text, i, state) {
   return i;
 }
 
-function skipNumber(text, i) {
+function skipNumber(text = "", i = 0) {
   if (text[i] === "0" && (text[i + 1] === "x" || text[i + 1] === "X" || text[i + 1] === "b" || text[i + 1] === "B" || text[i + 1] === "o" || text[i + 1] === "O")) {
     i += 2;
     while (i < text.length) {
@@ -175,25 +164,26 @@ function skipNumber(text, i) {
     return i;
   }
   if (text[i] === ".") i += 1;
-  while (i < text.length && text[i] >= "0" && text[i] <= "9") i += 1;
+  while (isDigit(text, i)) i += 1;
   if (text[i] === ".") {
     i += 1;
-    while (i < text.length && text[i] >= "0" && text[i] <= "9") i += 1;
+    while (isDigit(text, i)) i += 1;
   }
   if (text[i] === "e" || text[i] === "E") {
     i += 1;
     if (text[i] === "+" || text[i] === "-") i += 1;
-    while (i < text.length && text[i] >= "0" && text[i] <= "9") i += 1;
+    while (isDigit(text, i)) i += 1;
   }
   if (text[i] === "n") i += 1;
   return i;
 }
 
-function scanCode(text, state, report, inExpr) {
+function scanCode(text = "", state = { i: 0, line: 1 }, report = (line = 0) => { void line; }, inExpr = false) {
   let expectRegex = true;
   let depth = inExpr ? 1 : 0;
   while (state.i < text.length) {
     const c = text[state.i];
+    if (c === undefined) break;
     if (c === "\n") {
       state.line += 1;
       state.i += 1;
@@ -216,7 +206,6 @@ function scanCode(text, state, report, inExpr) {
       continue;
     }
     if (c === "/" && text[state.i + 1] === "*") {
-      const start = state.i;
       const startLine = state.line;
       state.i += 2;
       while (state.i < text.length && !(text[state.i] === "*" && text[state.i + 1] === "/")) {
@@ -224,7 +213,7 @@ function scanCode(text, state, report, inExpr) {
         state.i += 1;
       }
       const stop = state.i + (state.i < text.length ? 2 : 0);
-      if (!allowedBlock(text.slice(start + 2, Math.max(start + 2, stop - 2)))) report(startLine);
+      report(startLine);
       state.i = stop;
       expectRegex = true;
       continue;
@@ -272,7 +261,7 @@ function scanCode(text, state, report, inExpr) {
       expectRegex = regexWords.has(text.slice(start, state.i));
       continue;
     }
-    if (c === "." && text[state.i + 1] >= "0" && text[state.i + 1] <= "9") {
+    if (c === "." && isDigit(text, state.i + 1)) {
       state.i = skipNumber(text, state.i);
       expectRegex = false;
       continue;
@@ -312,7 +301,7 @@ function scanCode(text, state, report, inExpr) {
   }
 }
 
-function skipTemplate(text, state, report) {
+function skipTemplate(text = "", state = { i: 0, line: 1 }, report = (line = 0) => { void line; }) {
   state.i += 1;
   while (state.i < text.length) {
     const c = text[state.i];
@@ -337,7 +326,7 @@ function skipTemplate(text, state, report) {
   return state.i;
 }
 
-function startsWithFold(text, i, word) {
+function startsWithFold(text = "", i = 0, word = "") {
   if (i + word.length > text.length) return false;
   for (let k = 0; k < word.length; k += 1) {
     let a = text.charCodeAt(i + k);
@@ -349,13 +338,13 @@ function startsWithFold(text, i, word) {
   return true;
 }
 
-function isScriptOpen(text, i) {
+function isScriptOpen(text = "", i = 0) {
   if (!startsWithFold(text, i, "<script")) return false;
   const n = text[i + 7];
   return n === undefined || n === ">" || n === "/" || n === " " || n === "\t" || n === "\n" || n === "\r";
 }
 
-function findCloseScript(text, i) {
+function findCloseScript(text = "", i = 0) {
   const needle = "</script";
   for (let k = i; k + needle.length <= text.length; k += 1) {
     if (startsWithFold(text, k, needle)) return k;
@@ -363,7 +352,7 @@ function findCloseScript(text, i) {
   return text.length;
 }
 
-function scanMarkup(text, state, report) {
+function scanMarkup(text = "", state = { i: 0, line: 1 }, report = (line = 0) => { void line; }) {
   let quote = "";
   while (state.i < text.length) {
     const c = text[state.i];
@@ -403,7 +392,7 @@ function scanMarkup(text, state, report) {
       const stop = findCloseScript(text, state.i);
       const chunk = text.slice(state.i, stop);
       const inner = { i: 0, line: state.line };
-      scanCode(chunk, inner, (line) => report(line), false);
+      scanCode(chunk, inner, (line = 0) => report(line), false);
       const consumed = stop - state.i;
       let seen = 0;
       while (seen < consumed) {
@@ -419,7 +408,7 @@ function scanMarkup(text, state, report) {
   }
 }
 
-function frontmatterSpan(text) {
+function frontmatterSpan(text = "") {
   if (!text.startsWith("---")) return null;
   let i = 3;
   if (text[i] === "\r") i += 1;
@@ -438,7 +427,7 @@ function frontmatterSpan(text) {
   return null;
 }
 
-function scanAstro(text, report) {
+function scanAstro(text = "", report = (line = 0) => { void line; }) {
   const fence = frontmatterSpan(text);
   if (!fence) {
     scanMarkup(text, { i: 0, line: 1 }, report);
@@ -455,7 +444,7 @@ function scanAstro(text, report) {
   scanMarkup(text, { i: fence.rest, line: restLine }, report);
 }
 
-function scanHash(text, report) {
+function scanHash(text = "", report = (line = 0) => { void line; }) {
   const state = { i: 0, line: 1 };
   let quote = "";
   while (state.i < text.length) {
@@ -497,24 +486,148 @@ function scanHash(text, report) {
   }
 }
 
-function prepareCode(text) {
+
+function isDigit(text = "", i = 0) {
+  const c = text[i];
+  return c !== undefined && c >= "0" && c <= "9";
+}
+
+const unsafeAnyPatterns = [
+  /\bas\s+any\b/,
+  /:\s*any\b/,
+  /\bas\s+unknown\s+as\b/,
+  /\bas\s+(?!const\b)(?:[A-Z]|string\b|number\b|boolean\b|bigint\b|symbol\b|object\b|undefined\b|null\b|unknown\b|never\b|void\b)/,
+];
+
+function unsafeAnyLines(text = "") {
+  const hits = [0].slice(0, 0);
+  let line = 1;
+  let i = 0;
+  let buf = "";
+  const mark = () => {
+    if (unsafeAnyPatterns.some((pattern) => pattern.test(buf))) hits.push(line);
+  };
+  while (i < text.length) {
+    const c = text[i];
+    if (c === undefined) break;
+    const n = text[i + 1];
+    if (c === "\n") {
+      mark();
+      buf = "";
+      line += 1;
+      i += 1;
+      continue;
+    }
+    if (c === "/" && n === "/" && !isSchemeUrl(text, i)) {
+      while (i < text.length && text[i] !== "\n") i += 1;
+      continue;
+    }
+    if (c === "/" && n === "*") {
+      i += 2;
+      while (i < text.length && !(text[i] === "*" && text[i + 1] === "/")) {
+        if (text[i] === "\n") {
+          mark();
+          buf = "";
+          line += 1;
+        }
+        i += 1;
+      }
+      if (i < text.length) i += 2;
+      continue;
+    }
+    if (c === "'" || c === "\"") {
+      i += 1;
+      while (i < text.length && text[i] !== c) {
+        if (text[i] === "\\") {
+          if (text[i + 1] === "\n") {
+            mark();
+            buf = "";
+            line += 1;
+          }
+          i += 2;
+          continue;
+        }
+        if (text[i] === "\n") {
+          mark();
+          buf = "";
+          line += 1;
+        }
+        i += 1;
+      }
+      if (i < text.length) i += 1;
+      continue;
+    }
+    if (c === "`") {
+      i += 1;
+      while (i < text.length && text[i] !== "`") {
+        if (text[i] === "\\") {
+          if (text[i + 1] === "\n") {
+            mark();
+            buf = "";
+            line += 1;
+          }
+          i += 2;
+          continue;
+        }
+        if (text[i] === "$" && text[i + 1] === "{") {
+          i += 2;
+          let depth = 1;
+          while (i < text.length && depth > 0) {
+            const d = text[i];
+            if (d === "{") depth += 1;
+            else if (d === "}") depth -= 1;
+            if (d === "\n") {
+              mark();
+              buf = "";
+              line += 1;
+              i += 1;
+              continue;
+            }
+            if (depth > 0 && d !== undefined) buf += d;
+            i += 1;
+          }
+          continue;
+        }
+        if (text[i] === "\n") {
+          mark();
+          buf = "";
+          line += 1;
+        }
+        i += 1;
+      }
+      if (i < text.length) i += 1;
+      continue;
+    }
+    buf += c;
+    i += 1;
+  }
+  mark();
+  return hits;
+}
+
+function prepareCode(text = "") {
   if (!text.startsWith("#!")) return { text, line: 1, offset: 0 };
   const nl = text.indexOf("\n");
   if (nl === -1) return { text: "", line: 2, offset: text.length };
   return { text: text.slice(nl + 1), line: 2, offset: nl + 1 };
 }
 
-function scanFile(file, text) {
+function scanFile(file = "", text = "") {
   const kind = kindOf(file);
   if (!kind || isBinary(text)) return [];
   const lines = new Set();
-  const report = (line) => lines.add(line);
+  const report = (line = 0) => {
+    lines.add(line);
+  };
   if (kind === "hash") scanHash(text, report);
   else if (kind === "html") scanMarkup(text, { i: 0, line: 1 }, report);
   else if (kind === "astro") scanAstro(text, report);
   else {
     const prepared = prepareCode(text);
     scanCode(prepared.text, { i: 0, line: prepared.line }, report, false);
+  }
+  if (kind === "code" || kind === "astro") {
+    for (const hit of unsafeAnyLines(text)) report(hit);
   }
   return [...lines].sort((a, b) => a - b);
 }

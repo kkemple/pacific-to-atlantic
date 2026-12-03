@@ -26,16 +26,22 @@ test("fixtures cover comments and false positives", async () => {
     for (const name of names) {
       const match = /^(fail|pass)\.(\d+)\.[^.]+\.(.+)\.txt$/.exec(name);
       assert.ok(match, name);
+      const kind = match[1];
+      const lineNo = match[2];
+      const ext = match[3];
+      if (kind === undefined || lineNo === undefined || ext === undefined) {
+        throw new Error(name);
+      }
       const body = await readFile(path.join(fixtures, name), "utf8");
-      const leaf = match[3].startsWith("env") ? `.${match[3]}` : `sample.${match[3]}`;
+      const leaf = ext.startsWith("env") ? `.${ext}` : `sample.${ext}`;
       const sample = path.join(dir, leaf);
       await writeFile(sample, body);
       const result = run([sample]);
-      if (match[1] === "pass") {
+      if (kind === "pass") {
         assert.equal(result.status, 0, `${name}\n${result.stderr}`);
       } else {
         assert.equal(result.status, 1, name);
-        assert.ok(result.stderr.includes(`${sample}:${match[2]}`), `${name}\n${result.stderr}`);
+        assert.ok(result.stderr.includes(`${sample}:${lineNo}`), `${name}\n${result.stderr}`);
       }
     }
   } finally {
