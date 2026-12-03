@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
+import { PLANNED_TOTAL_MILES, RIDE_MILES } from "../src/data/plan";
 import { createRouteSeed } from "../src/data/route";
 import { isReleased, viewPublic } from "../src/lib/publish";
 import type { PublicTrip } from "../src/lib/public-types";
@@ -8,17 +9,21 @@ const STAMP = "2099-08-08T01:02:03.000Z";
 const NOW = new Date("2099-08-08T12:00:00.000Z");
 
 describe("publish delay", () => {
-  test("the seeded route is public, immediate, and has no per-leg mileage except one published figure", () => {
+  test("the seeded route is public, immediate, and carries the road miles", () => {
     const seed = createRouteSeed();
     assert.equal(seed.delayHours, 0);
     assert.equal(seed.legs.length, 14);
     assert.equal(seed.legs.filter((leg) => leg.kind === "ride").length, 11);
     assert.equal(seed.legs.filter((leg) => leg.kind === "work").length, 3);
     assert.deepEqual(
-      seed.legs.flatMap((leg) => (leg.miles === null ? [] : [leg.miles])),
-      [220],
+      seed.legs.filter((leg) => leg.kind === "ride").map((leg) => leg.miles),
+      RIDE_MILES.map((leg) => leg.miles),
     );
-    assert.equal(seed.totalMiles, 3125);
+    assert.equal(
+      seed.legs.filter((leg) => leg.kind === "work").every((leg) => leg.miles === null),
+      true,
+    );
+    assert.equal(seed.totalMiles, PLANNED_TOTAL_MILES);
     assert.equal(seed.departureLabel, "June 2027");
     assert.equal("home" in seed, false);
 

@@ -34,6 +34,9 @@ const PUBLIC_FILES = [
   "src/components/Stats.astro",
   "src/components/LegList.astro",
   "src/components/Readout.astro",
+  "src/components/Itinerary.astro",
+  "src/data/plan.ts",
+  "src/lib/range.ts",
   "src/components/RideLog.astro",
   "src/layouts/Base.astro",
   "src/styles/global.css",
@@ -229,6 +232,16 @@ describe("private data stays off the public page", () => {
       assert.equal(released.type, "image/png");
       assert.equal(await releasedPhoto("not-a-uuid", later), null);
     });
+  });
+
+  test("the published itinerary dates are public and the private canary date is not", () => {
+    const plan = readFileSync("src/data/plan.ts", "utf8");
+    for (const date of ["2027-05-17", "2027-06-05", "2027-06-06", "2027-06-27"]) {
+      assert.equal(plan.includes(date), true, date);
+    }
+    assert.equal(plan.includes("1999-01-02"), false);
+    const home = readFileSync("src/pages/index.astro", "utf8");
+    assert.equal(home.includes("1999-01-02"), false);
   });
 
   test("public source files do not name private fields or ship client scripts", () => {

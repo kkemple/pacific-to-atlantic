@@ -1,3 +1,4 @@
+import { milesForLeg, PLANNED_TOTAL_MILES } from "./plan";
 import type { PublicLeg, PublicTrip } from "../lib/public-types";
 
 const notStarted = {
@@ -51,7 +52,7 @@ function work(
   };
 }
 
-/** Public route skeleton. Miles are blank except the one figure already published for San Francisco to Reno. */
+/** Public route. Riding miles are OSRM road distances; see src/data/plan.ts. */
 export function createRouteSeed(): PublicTrip {
   return {
     seasonLabel: "Spring 2027",
@@ -59,7 +60,7 @@ export function createRouteSeed(): PublicTrip {
     title: "Pacific to Atlantic",
     dek: "The I-80 / I-70 crossing, hub to hub. Legs run west to east; work weeks sit in Denver and Louisville.",
     departureLabel: "June 2027",
-    totalMiles: 3125,
+    totalMiles: PLANNED_TOTAL_MILES,
     planningPercent: 0,
     delayHours: 0,
     logs: [],
@@ -79,7 +80,7 @@ export function createRouteSeed(): PublicTrip {
         "san-francisco",
         "reno",
         "I-80 · Donner Summit (7,200 ft), open year-round.",
-        220,
+        milesForLeg("sf-reno"),
       ),
       ride(
         3,
@@ -88,6 +89,7 @@ export function createRouteSeed(): PublicTrip {
         "reno",
         "wendover",
         "I-80 across the Great Basin to the Bonneville Salt Flats.",
+        milesForLeg("reno-wendover"),
       ),
       ride(
         4,
@@ -96,6 +98,7 @@ export function createRouteSeed(): PublicTrip {
         "wendover",
         "salt-lake-city",
         "I-80 along the south edge of the Great Salt Lake.",
+        milesForLeg("wendover-slc"),
       ),
       ride(
         5,
@@ -104,6 +107,7 @@ export function createRouteSeed(): PublicTrip {
         "salt-lake-city",
         "moab",
         "US-191 south through Spanish Fork Canyon into the red rock at Moab.",
+        milesForLeg("slc-moab"),
       ),
       ride(
         6,
@@ -112,11 +116,12 @@ export function createRouteSeed(): PublicTrip {
         "moab",
         "denver",
         "US-191 north to I-70, then east through Glenwood Canyon to the Eisenhower Tunnel.",
+        milesForLeg("moab-denver"),
       ),
       work(7, "denver-week", "Denver — work week", "denver", "Work week on the Front Range. The riding pauses here.", true),
-      ride(8, "denver-hays", "Denver → Hays", "denver", "hays", "I-70 east across the high plains."),
-      ride(9, "hays-kc", "Hays → Kansas City", "hays", "kansas-city", "I-70 through central Kansas into Kansas City."),
-      ride(10, "kc-stl", "Kansas City → St. Louis", "kansas-city", "st-louis", "I-70 across Missouri to St. Louis."),
+      ride(8, "denver-hays", "Denver → Hays", "denver", "hays", "I-70 east across the high plains.", milesForLeg("denver-hays")),
+      ride(9, "hays-kc", "Hays → Kansas City", "hays", "kansas-city", "I-70 through central Kansas into Kansas City.", milesForLeg("hays-kc")),
+      ride(10, "kc-stl", "Kansas City → St. Louis", "kansas-city", "st-louis", "I-70 across Missouri to St. Louis.", milesForLeg("kc-stl")),
       ride(
         11,
         "stl-louisville",
@@ -124,6 +129,7 @@ export function createRouteSeed(): PublicTrip {
         "st-louis",
         "louisville",
         "I-64 through southern Illinois and Indiana to the Ohio River.",
+        milesForLeg("stl-louisville"),
       ),
       work(
         12,
@@ -140,6 +146,7 @@ export function createRouteSeed(): PublicTrip {
         "louisville",
         "lewisburg",
         "I-64 east into the Alleghenies, to Lewisburg, West Virginia.",
+        milesForLeg("louisville-lewisburg"),
       ),
       ride(
         14,
@@ -148,6 +155,7 @@ export function createRouteSeed(): PublicTrip {
         "lewisburg",
         "virginia-beach",
         "I-64 down toward the coast, Virginia Beach on the Atlantic.",
+        milesForLeg("lewisburg-vb"),
       ),
     ],
   };

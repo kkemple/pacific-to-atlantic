@@ -1,6 +1,7 @@
 ---
 export const prerender = false;
 
+import Itinerary from "../components/Itinerary.astro";
 import LegList from "../components/LegList.astro";
 import Readout from "../components/Readout.astro";
 import RideLog from "../components/RideLog.astro";
@@ -28,6 +29,7 @@ const workWeekPlaces = view.legs.filter((leg) => leg.workWeek).map((leg) => leg.
     </header>
     <RouteMap segments={view.segments} workWeekPlaces={workWeekPlaces} />
     <Stats view={view} />
+    <Itinerary />
     <LegList legs={view.legs} rideCount={view.rideCount} workCount={view.workCount} />
     <Readout view={view} />
     <RideLog logs={view.logs} />
