@@ -1,0 +1,2 @@
+* { box-sizing: border-box; }
+a { color: #f3f1ec; background: url(https://example.com/a.png); }

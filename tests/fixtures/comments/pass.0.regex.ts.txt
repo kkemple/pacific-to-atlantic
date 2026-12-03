@@ -1,0 +1,5 @@
+const re = /^https:\/\/example\.com\//;
+const alt = /Path=\//;
+const n = 1 / 2;
+const value = "a";
+const next = value.replace(/\\/g, "/");

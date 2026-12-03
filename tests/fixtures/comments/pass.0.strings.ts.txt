@@ -1,0 +1,5 @@
+const a = "https://example.com/a";
+const b = 'https://example.com/b';
+const c = `https://example.com/c`;
+const d = "//not a comment";
+const e = '/* not a comment */';
