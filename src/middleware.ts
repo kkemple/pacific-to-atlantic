@@ -30,7 +30,7 @@ function harden(pathname: string, response: Response): Response {
 function securityHeaders(pathname: string): Headers {
   const headers = new Headers();
   headers.set("X-Content-Type-Options", "nosniff");
-  headers.set("Referrer-Policy", "no-referrer");
+  headers.set("Referrer-Policy", "same-origin");
   headers.set("X-Frame-Options", "DENY");
   headers.set(
     "Content-Security-Policy",

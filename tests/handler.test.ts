@@ -92,6 +92,27 @@ describe("built handler", { concurrency: false }, () => {
     });
   }
 
+  test("admin and api responses send Referrer-Policy same-origin", async () => {
+    delete process.env.ADMIN_PASSWORD;
+    delete process.env.SESSION_SECRET;
+    const page = await handler(new Request("http://127.0.0.1/admin/login"), { ip: "203.0.113.5" });
+    await page.text();
+    assert.equal(page.headers.get("referrer-policy"), "same-origin");
+    const api = await handler(
+      new Request("http://127.0.0.1/api/admin/login", {
+        method: "POST",
+        headers: {
+          "content-type": "application/x-www-form-urlencoded",
+          origin: "http://127.0.0.1",
+        },
+        body: new URLSearchParams({ password: "x" }),
+      }),
+      { ip: "203.0.113.5" },
+    );
+    await api.text();
+    assert.equal(api.headers.get("referrer-policy"), "same-origin");
+  });
+
   test("every public page from src/pages is rendered and contains no private canaries", async () => {
     delete process.env.ADMIN_PASSWORD;
     delete process.env.SESSION_SECRET;
