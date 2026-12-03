@@ -28,6 +28,7 @@ import {
   signSession,
   sleepMs,
 } from "./auth";
+import { isUnsupportedCameraFormat, UNSUPPORTED_CAMERA_FORMAT } from "./image";
 import { clientIp, redirect, safeAdminPath, sameOrigin, textField, wantsDocument } from "./http";
 
 const MAX_AGE_MS = 1000 * 60 * 60 * 24 * 14;
@@ -83,6 +84,9 @@ export async function dispatchAdmin(action: string, request: Request, clientAddr
     case "log":
       return guarded(request, "/admin/log", async (form) => {
         const photo = form.get("photo");
+        if (photo instanceof File && photo.size > 0 && isUnsupportedCameraFormat(photo.type, photo.name)) {
+          throw new PhotoFormatError();
+        }
         const accepted = photo instanceof File && photo.size > 0 ? acceptedImage(photo) : null;
         if (photo instanceof File && photo.size > 0 && !accepted) throw new Error("Unsupported photo.");
         await addLog({
@@ -180,9 +184,19 @@ async function guarded(request: Request, fallback: string, fn: (form: FormData) 
     const form = await request.formData();
     const next = safeAdminPath(await fn(form), fallback);
     return redirect(next);
-  } catch {
+  } catch (error) {
+    if (error instanceof PhotoFormatError) {
+      return wantsDocument(request) ? redirect("/admin/log?error=format") : text(400, error.message);
+    }
     const glue = fallback.includes("?") ? "&" : "?";
     return wantsDocument(request) ? redirect(`${fallback}${glue}error=save`) : text(400, "Bad request");
+  }
+}
+
+class PhotoFormatError extends Error {
+  constructor() {
+    super(UNSUPPORTED_CAMERA_FORMAT);
+    this.name = "PhotoFormatError";
   }
 }
 

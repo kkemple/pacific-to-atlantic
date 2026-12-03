@@ -20,6 +20,7 @@ export interface Kv {
   compareAndSetText(key: string, value: string, expectedEtag: string | null): Promise<boolean>;
   getBytes(key: string): Promise<Uint8Array | null>;
   setBytes(key: string, value: Uint8Array): Promise<void>;
+  listByteKeys(): Promise<string[]>;
   delete(key: string): Promise<void>;
 }
 
@@ -29,6 +30,12 @@ export type StorePair = {
 };
 
 const localStores = new AsyncLocalStorage<StorePair>();
+let casFailures = 0;
+
+/** Test hook: the next memory compare-and-set calls return false and write nothing. */
+export function failNextCompareAndSet(times = 1): void {
+  casFailures += times;
+}
 
 export function runWithStores<T>(stores: StorePair, fn: () => Promise<T>): Promise<T> {
   return localStores.run(stores, fn);
@@ -100,6 +107,12 @@ function memoryKv(): Kv {
       text.set(key, { text: value, etag: String(sequence) });
     },
     async compareAndSetText(key, value, expectedEtag) {
+      if (casFailures > 0) {
+        casFailures -= 1;
+        return false;
+      }
+      // An empty etag cannot prove this write is conditional, so refuse it.
+      if (expectedEtag === "") return false;
       const current = text.get(key) ?? null;
       const currentEtag = current?.etag ?? null;
       if (currentEtag !== expectedEtag) return false;
@@ -113,6 +126,9 @@ function memoryKv(): Kv {
     },
     async setBytes(key, value) {
       bytes.set(key, new Uint8Array(value));
+    },
+    async listByteKeys() {
+      return [...bytes.keys()];
     },
     async delete(key) {
       text.delete(key);
@@ -148,6 +164,7 @@ function fileKv(dir: string): Kv {
       await writeAtomic(fileFor(key), value);
     },
     async compareAndSetText(key, value, expectedEtag) {
+      if (expectedEtag === "") return false;
       const current = await this.getTextRecord(key);
       const currentEtag = current?.etag ?? null;
       if (currentEtag !== expectedEtag) return false;
@@ -164,6 +181,9 @@ function fileKv(dir: string): Kv {
     },
     async setBytes(key, value) {
       await writeAtomic(fileFor(key), value);
+    },
+    async listByteKeys() {
+      return [];
     },
     async delete(key) {
       await rm(fileFor(key), { force: true });
@@ -203,11 +223,9 @@ function netlifyKv(name: string): Kv {
       await store.set(key, value);
     },
     async compareAndSetText(key, value, expectedEtag) {
+      // No etag means the write cannot be conditional. Refuse it instead of last-write-wins.
+      if (expectedEtag === "") return false;
       const store = await open(name);
-      if (expectedEtag === "") {
-        await store.set(key, value);
-        return true;
-      }
       const result = await store.set(
         key,
         value,
@@ -225,6 +243,11 @@ function netlifyKv(name: string): Kv {
       const store = await open(name);
       const copy = value.buffer.slice(value.byteOffset, value.byteOffset + value.byteLength) as ArrayBuffer;
       await store.set(key, copy);
+    },
+    async listByteKeys() {
+      const store = await open(name);
+      const listed = await store.list({ prefix: "photo/" });
+      return listed.blobs.map((blob) => blob.key);
     },
     async delete(key) {
       const store = await open(name);

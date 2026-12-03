@@ -173,14 +173,21 @@ describe("private data stays off the public page", () => {
       assert.equal(held.logs.length, 0);
       assertClean(held);
 
+      const current = JSON.parse((await stores.privateStore.getText("state")) ?? "{}") as {
+        public?: unknown;
+        private?: unknown;
+      };
       const smuggled = createRouteSeed();
-      await stores.publicStore.setText(
-        "trip",
+      await stores.privateStore.setText(
+        "state",
         JSON.stringify({
-          ...smuggled,
-          stay: "CANARY_STAY",
-          checklist: ["CANARY_LIST"],
-          legs: smuggled.legs.map((leg) => ({ ...leg, stay: "CANARY_STAY", lodging: "CANARY_COST" })),
+          public: {
+            ...smuggled,
+            stay: "CANARY_STAY",
+            checklist: ["CANARY_LIST"],
+            legs: smuggled.legs.map((leg) => ({ ...leg, stay: "CANARY_STAY", lodging: "CANARY_COST" })),
+          },
+          private: current.private,
         }),
       );
       assertClean(await loadPublicView(new Date()));
@@ -206,10 +213,10 @@ describe("private data stays off the public page", () => {
         delayAmount: "10",
         delayUnit: "hours",
       });
-      const trip = JSON.parse((await stores.publicStore.getText("trip")) ?? "{}") as {
-        logs: { photoId: string | null }[];
+      const stored = JSON.parse((await stores.privateStore.getText("state")) ?? "{}") as {
+        public?: { logs?: { photoId: string | null }[] };
       };
-      const photoId = trip.logs[0]?.photoId;
+      const photoId = stored.public?.logs?.[0]?.photoId;
       assert.ok(photoId);
       assert.equal(await stores.publicStore.getBytes(`photo/${photoId}`), null);
       assert.ok(await stores.privateStore.getBytes(`photo/${photoId}`));

@@ -4,6 +4,7 @@ export const prerender = false;
 import AdminShell from "../../components/AdminShell.astro";
 import { isReleased } from "../../lib/publish";
 import { readPublic } from "../../server/data";
+import { UNSUPPORTED_CAMERA_FORMAT } from "../../server/image";
 import { requireSession } from "../../server/session";
 
 const denied = requireSession(Astro);
@@ -15,6 +16,7 @@ const legs = [...trip.legs].sort((a, b) => a.order - b.order);
 ---
 
 <AdminShell heading="Log">
+  {Astro.url.searchParams.get("error") === "format" && <p class="error" role="alert">{UNSUPPORTED_CAMERA_FORMAT}</p>}
   <form method="post" action="/api/admin/log" enctype="multipart/form-data">
     <fieldset>
       <legend>New entry</legend>

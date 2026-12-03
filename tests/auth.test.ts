@@ -130,7 +130,7 @@ describe("auth fail closed", { concurrency: false }, () => {
       const saved = await dispatchAdmin("private", request);
       assert.equal(saved.status, 303);
       assert.equal(saved.headers.get("location"), "/admin");
-      const raw = await stores.privateStore.getText("trip");
+      const raw = await stores.privateStore.getText("state");
       assert.ok(raw);
     });
   });

@@ -13,7 +13,7 @@ import type {
 } from "../lib/public-types";
 import { stripImageMetadata } from "./image";
 import { emptyPrivateLeg, emptyPrivateTrip, type BudgetRow, type ChecklistRow, type PrivateLeg, type PrivateTrip } from "./private-types";
-import { privateStore, publicStore } from "./store";
+import { privateStore } from "./store";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const LEG_ID = /^[a-z0-9-]{1,40}$/;
@@ -21,65 +21,78 @@ const PLACE_IDS = new Set(mapCities.map((city) => city.id));
 const MAX_PHOTO_BYTES = 8 * 1024 * 1024;
 const IMAGE_TYPES = new Set(["image/jpeg", "image/png"]);
 
-const TRIP_KEY = "trip";
+const STATE_KEY = "state";
+
+type TripState = {
+  publicTrip: PublicTrip;
+  privateTrip: PrivateTrip;
+  etag: string | null;
+};
 
 export async function loadPublicView(now = new Date()): Promise<PublicView> {
-  return viewPublic(await readPublic(), now);
+  return viewPublic((await readTripState()).publicTrip, now);
 }
 
 export async function readPublic(): Promise<PublicTrip> {
-  return (await readPublicState()).trip;
-}
-
-async function readPublicState(): Promise<{ trip: PublicTrip; etag: string | null }> {
-  const record = await publicStore().getTextRecord(TRIP_KEY);
-  if (!record) {
-    const seed = createRouteSeed();
-    const created = await publicStore().compareAndSetText(TRIP_KEY, JSON.stringify(seed), null);
-    if (!created) return readPublicState();
-    const written = await publicStore().getTextRecord(TRIP_KEY);
-    return { trip: seed, etag: written?.etag ?? "" };
-  }
-  return { trip: parsePublic(record.text), etag: record.etag };
-}
-
-async function savePublicState(trip: PublicTrip, etag: string | null): Promise<void> {
-  const ok = await publicStore().compareAndSetText(TRIP_KEY, JSON.stringify(trip), etag);
-  if (!ok) throw new Error("Save conflict.");
+  return (await readTripState()).publicTrip;
 }
 
 export async function readPrivate(): Promise<PrivateTrip> {
-  return (await readPrivateState()).trip;
+  return (await readTripState()).privateTrip;
 }
 
-async function readPrivateState(): Promise<{ trip: PrivateTrip; etag: string | null }> {
-  const record = await privateStore().getTextRecord(TRIP_KEY);
-  const publicTrip = await readPublic();
+async function readTripState(): Promise<TripState> {
+  const record = await privateStore().getTextRecord(STATE_KEY);
   if (!record) {
-    const empty = emptyPrivateTrip(publicTrip.legs.map((leg) => leg.id));
-    const created = await privateStore().compareAndSetText(TRIP_KEY, JSON.stringify(empty), null);
-    if (!created) return readPrivateState();
-    const written = await privateStore().getTextRecord(TRIP_KEY);
-    return { trip: empty, etag: written?.etag ?? "" };
+    const publicTrip = createRouteSeed();
+    const privateTrip = emptyPrivateTrip(publicTrip.legs.map((leg) => leg.id));
+    const created = await privateStore().compareAndSetText(STATE_KEY, encodeState(publicTrip, privateTrip), null);
+    if (!created) return readTripState();
+    const written = await privateStore().getTextRecord(STATE_KEY);
+    if (!written?.etag) throw new Error("Save conflict.");
+    return { publicTrip, privateTrip, etag: written.etag };
   }
-  const parsed = parsePrivate(record.text);
+  if (!record.etag) throw new Error("Save conflict.");
+  const decoded = decodeState(record.text);
   let changed = false;
-  for (const leg of publicTrip.legs) {
-    if (!parsed.legs[leg.id]) {
-      parsed.legs[leg.id] = emptyPrivateLeg();
+  for (const leg of decoded.publicTrip.legs) {
+    if (!decoded.privateTrip.legs[leg.id]) {
+      decoded.privateTrip.legs[leg.id] = emptyPrivateLeg();
       changed = true;
     }
   }
-  if (!changed) return { trip: parsed, etag: record.etag };
-  const ok = await privateStore().compareAndSetText(TRIP_KEY, JSON.stringify(parsed), record.etag);
-  if (!ok) return readPrivateState();
-  const written = await privateStore().getTextRecord(TRIP_KEY);
-  return { trip: parsed, etag: written?.etag ?? "" };
+  if (!changed) return { ...decoded, etag: record.etag };
+  const ok = await privateStore().compareAndSetText(
+    STATE_KEY,
+    encodeState(decoded.publicTrip, decoded.privateTrip),
+    record.etag,
+  );
+  if (!ok) return readTripState();
+  const written = await privateStore().getTextRecord(STATE_KEY);
+  if (!written?.etag) throw new Error("Save conflict.");
+  return { ...decoded, etag: written.etag };
 }
 
-async function savePrivateState(trip: PrivateTrip, etag: string | null): Promise<void> {
-  const ok = await privateStore().compareAndSetText(TRIP_KEY, JSON.stringify(trip), etag);
+async function saveTripState(state: TripState): Promise<void> {
+  if (!state.etag) throw new Error("Save conflict.");
+  const ok = await privateStore().compareAndSetText(
+    STATE_KEY,
+    encodeState(state.publicTrip, state.privateTrip),
+    state.etag,
+  );
   if (!ok) throw new Error("Save conflict.");
+}
+
+function encodeState(publicTrip: PublicTrip, privateTrip: PrivateTrip): string {
+  return JSON.stringify({ public: publicTrip, private: privateTrip });
+}
+
+function decodeState(raw: string): { publicTrip: PublicTrip; privateTrip: PrivateTrip } {
+  const parsed = JSON.parse(raw) as { public?: unknown; private?: unknown };
+  return {
+    publicTrip: parsePublic(JSON.stringify(parsed.public ?? {})),
+    privateTrip: parsePrivate(JSON.stringify(parsed.private ?? {})),
+  };
 }
 
 export async function releasedPhoto(
@@ -118,8 +131,8 @@ export type LegInput = {
 };
 
 export async function saveLeg(input: LegInput, now = new Date()): Promise<void> {
-  const pub = await readPublicState();
-  const trip = pub.trip;
+  const state = await readTripState();
+  const trip = state.publicTrip;
   const leg = trip.legs.find((item) => item.id === input.id);
   if (!leg) throw new Error("Unknown leg.");
   const status = asStatus(input.status);
@@ -151,8 +164,7 @@ export async function saveLeg(input: LegInput, now = new Date()): Promise<void> 
     leg.riddenSavedAt = null;
   }
 
-  const privState = await readPrivateState();
-  const priv = privState.trip;
+  const priv = state.privateTrip;
   priv.legs[leg.id] = {
     stay: clip(input.stay, 400),
     on: parseDay(input.on),
@@ -163,13 +175,12 @@ export async function saveLeg(input: LegInput, now = new Date()): Promise<void> 
     food: parseMoney(input.food),
     spent: parseMoney(input.spent),
   };
-  await savePublicState(trip, pub.etag);
-  await savePrivateState(priv, privState.etag);
+  await saveTripState(state);
 }
 
 export async function addLeg(): Promise<string> {
-  const pub = await readPublicState();
-  const trip = pub.trip;
+  const state = await readTripState();
+  const trip = state.publicTrip;
   if (trip.legs.length >= 40) throw new Error("Leg limit reached.");
   const id = `leg-${randomUUID().slice(0, 8)}`;
   const order = trip.legs.reduce((max, leg) => Math.max(max, leg.order), 0) + 1;
@@ -189,26 +200,20 @@ export async function addLeg(): Promise<string> {
     roadNote: "",
     workWeek: false,
   });
-  const privState = await readPrivateState();
-  const priv = privState.trip;
-  priv.legs[id] = emptyPrivateLeg();
-  await savePublicState(trip, pub.etag);
-  await savePrivateState(priv, privState.etag);
+  state.privateTrip.legs[id] = emptyPrivateLeg();
+  await saveTripState(state);
   return id;
 }
 
 export async function deleteLeg(id: string): Promise<void> {
-  const pub = await readPublicState();
-  const trip = pub.trip;
+  const state = await readTripState();
+  const trip = state.publicTrip;
   if (!trip.legs.some((leg) => leg.id === id)) return;
   const removedLogs = trip.logs.filter((log) => log.legId === id);
   trip.logs = trip.logs.filter((log) => log.legId !== id);
   trip.legs = trip.legs.filter((leg) => leg.id !== id);
-  const privState = await readPrivateState();
-  const priv = privState.trip;
-  delete priv.legs[id];
-  await savePublicState(trip, pub.etag);
-  await savePrivateState(priv, privState.etag);
+  delete state.privateTrip.legs[id];
+  await saveTripState(state);
   await Promise.all(removedLogs.map((log) => (log.photoId ? privateStore().delete(photoKey(log.photoId)) : Promise.resolve())));
 }
 
@@ -220,8 +225,8 @@ export async function saveSettings(input: {
   delayAmount: string;
   delayUnit: string;
 }): Promise<void> {
-  const pub = await readPublicState();
-  const trip = pub.trip;
+  const state = await readTripState();
+  const trip = state.publicTrip;
   const dek = clip(input.dek, 400);
   if (dek) trip.dek = dek;
   const label = clip(input.departureLabel, 40);
@@ -233,12 +238,12 @@ export async function saveSettings(input: {
   const amount = Number(input.delayAmount);
   const unit = input.delayUnit === "days" ? "days" : "hours";
   trip.delayHours = normalizeDelayHours(amount, unit);
-  await savePublicState(trip, pub.etag);
+  await saveTripState(state);
 }
 
 export async function savePrivateTrip(input: Omit<PrivateTrip, "budget" | "checklist" | "legs">): Promise<void> {
-  const privState = await readPrivateState();
-  const priv = privState.trip;
+  const state = await readTripState();
+  const priv = state.privateTrip;
   priv.departOn = parseDay(input.departOn);
   priv.returnOn = parseDay(input.returnOn);
   priv.shipNote = clip(input.shipNote, 2000);
@@ -246,39 +251,39 @@ export async function savePrivateTrip(input: Omit<PrivateTrip, "budget" | "check
   priv.dealerNote = clip(input.dealerNote, 2000);
   priv.flightNote = clip(input.flightNote, 2000);
   priv.ptoNote = clip(input.ptoNote, 4000);
-  await savePrivateState(priv, privState.etag);
+  await saveTripState(state);
 }
 
 export async function saveBudget(rows: BudgetRow[]): Promise<void> {
-  const privState = await readPrivateState();
-  const priv = privState.trip;
+  const state = await readTripState();
+  const priv = state.privateTrip;
   priv.budget = rows.slice(0, 80).map((row) => ({
     id: LEG_ID.test(row.id) || UUID.test(row.id) ? row.id : randomUUID(),
     label: clip(row.label, 120),
     estimate: parseMoney(row.estimate),
     actual: parseMoney(row.actual),
   }));
-  await savePrivateState(priv, privState.etag);
+  await saveTripState(state);
 }
 
 export async function addBudgetRow(): Promise<void> {
-  const privState = await readPrivateState();
-  const priv = privState.trip;
+  const state = await readTripState();
+  const priv = state.privateTrip;
   if (priv.budget.length >= 80) return;
   priv.budget.push({ id: randomUUID(), label: "", estimate: "", actual: "" });
-  await savePrivateState(priv, privState.etag);
+  await saveTripState(state);
 }
 
 export async function deleteBudgetRow(id: string): Promise<void> {
-  const privState = await readPrivateState();
-  const priv = privState.trip;
+  const state = await readTripState();
+  const priv = state.privateTrip;
   priv.budget = priv.budget.filter((row) => row.id !== id);
-  await savePrivateState(priv, privState.etag);
+  await saveTripState(state);
 }
 
 export async function saveChecklist(rows: ChecklistRow[]): Promise<void> {
-  const privState = await readPrivateState();
-  const priv = privState.trip;
+  const state = await readTripState();
+  const priv = state.privateTrip;
   priv.checklist = rows.slice(0, 200).map((row) => ({
     id: UUID.test(row.id) ? row.id : randomUUID(),
     group: clip(row.group, 80),
@@ -286,22 +291,22 @@ export async function saveChecklist(rows: ChecklistRow[]): Promise<void> {
     done: row.done,
     note: clip(row.note, 1000),
   }));
-  await savePrivateState(priv, privState.etag);
+  await saveTripState(state);
 }
 
 export async function addChecklistRow(): Promise<void> {
-  const privState = await readPrivateState();
-  const priv = privState.trip;
+  const state = await readTripState();
+  const priv = state.privateTrip;
   if (priv.checklist.length >= 200) return;
   priv.checklist.push({ id: randomUUID(), group: "", text: "", done: false, note: "" });
-  await savePrivateState(priv, privState.etag);
+  await saveTripState(state);
 }
 
 export async function deleteChecklistRow(id: string): Promise<void> {
-  const privState = await readPrivateState();
-  const priv = privState.trip;
+  const state = await readTripState();
+  const priv = state.privateTrip;
   priv.checklist = priv.checklist.filter((row) => row.id !== id);
-  await savePrivateState(priv, privState.etag);
+  await saveTripState(state);
 }
 
 export async function addLog(input: {
@@ -311,41 +316,44 @@ export async function addLog(input: {
   now?: Date;
 }): Promise<void> {
   const now = input.now ?? new Date();
-  const pub = await readPublicState();
-  const trip = pub.trip;
+  const state = await readTripState();
+  const trip = state.publicTrip;
   if (!trip.legs.some((leg) => leg.id === input.legId)) throw new Error("Unknown leg.");
   const body = clip(input.body, 8000);
   if (!body && !input.photo) throw new Error("Empty log.");
   if (trip.logs.length >= 200) throw new Error("Log limit reached.");
-  let photoId: string | null = null;
-  let photoType: string | null = null;
+  let pending: { id: string; type: string; bytes: Uint8Array } | null = null;
   if (input.photo) {
-    if (!IMAGE_TYPES.has(input.photo.type) || input.photo.bytes.byteLength > MAX_PHOTO_BYTES) {
-      throw new Error("Unsupported photo.");
-    }
+    if (input.photo.bytes.byteLength > MAX_PHOTO_BYTES) throw new Error("Unsupported photo.");
     const stripped = stripImageMetadata(input.photo.bytes, input.photo.type);
-    photoId = randomUUID();
-    photoType = input.photo.type;
-    await privateStore().setBytes(photoKey(photoId), stripped);
+    pending = { id: randomUUID(), type: input.photo.type, bytes: stripped };
   }
-  const entry: PublicLog = {
+  trip.logs.push({
     id: randomUUID(),
     legId: input.legId,
     body,
-    photoId,
-    photoType,
+    photoId: pending?.id ?? null,
+    photoType: pending?.type ?? null,
     savedAt: now.toISOString(),
-  };
-  trip.logs.push(entry);
-  await savePublicState(trip, pub.etag);
+  });
+  await saveTripState(state);
+  if (!pending) return;
+  try {
+    await privateStore().setBytes(photoKey(pending.id), pending.bytes);
+  } catch (error) {
+    const fresh = await readTripState();
+    fresh.publicTrip.logs = fresh.publicTrip.logs.filter((entry) => entry.photoId !== pending.id);
+    await saveTripState(fresh);
+    throw error;
+  }
 }
 
 export async function deleteLog(id: string): Promise<void> {
-  const pub = await readPublicState();
-  const trip = pub.trip;
+  const state = await readTripState();
+  const trip = state.publicTrip;
   const entry = trip.logs.find((log) => log.id === id);
   trip.logs = trip.logs.filter((log) => log.id !== id);
-  await savePublicState(trip, pub.etag);
+  await saveTripState(state);
   if (entry?.photoId) await privateStore().delete(photoKey(entry.photoId));
 }
 
@@ -359,15 +367,11 @@ export async function importDocument(raw: string, now = new Date()): Promise<voi
   }
   if (!parsed || typeof parsed !== "object") throw new Error("Import was not an object.");
   const body = parsed as Record<string, unknown>;
-  const pub = await readPublicState();
-  const trip = pub.trip;
-  const privState = await readPrivateState();
-  const priv = privState.trip;
-  applyPublicImport(trip, body.public, now);
-  applyPrivateImport(priv, body.private, trip.legs.map((leg) => leg.id));
-  applyLogImport(trip, body.logs, now);
-  await savePublicState(trip, pub.etag);
-  await savePrivateState(priv, privState.etag);
+  const state = await readTripState();
+  applyPublicImport(state.publicTrip, body.public, now);
+  applyPrivateImport(state.privateTrip, body.private, state.publicTrip.legs.map((leg) => leg.id));
+  applyLogImport(state.publicTrip, body.logs, now);
+  await saveTripState(state);
 }
 
 function applyPublicImport(trip: PublicTrip, value: unknown, now: Date): void {

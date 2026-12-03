@@ -58,9 +58,9 @@ Two stores, same shape in dev and in production:
 
 Public pages call `loadPublicView()`, which reads **only** the public store, applies the delay, and returns a view object that has no private fields and no save timestamps. The template renders that object and nothing else.
 
-Photo bytes live in the private store. Uploads are JPEG or PNG. APP1–APP15 and comment segments are removed from JPEGs, and text, time, and EXIF chunks are removed from PNGs, before the bytes are stored. `GET /media/:id` checks the public log entry, and only if the delay has elapsed does it read the bytes. A missing or unreleased id is a 404. There is no list endpoint and no public JSON API.
+Photo bytes live in the private store. Uploads are JPEG or PNG. Each file is rebuilt from an allowlist: a JPEG keeps the start marker, frame and table segments, scan data, and one end marker, and drops anything after that end marker. A PNG keeps the image and color chunks and drops every other chunk and anything after the end chunk. `GET /media/:id` checks the public log entry, and only if the delay has elapsed does it read the bytes. A missing or unreleased id is a 404. There is no list endpoint and no public JSON API.
 
-Trip JSON writes use the blob etag (`onlyIfMatch` / `onlyIfNew`) when the store returns one, so a stale edit does not silently replace a newer save. Login attempts use that same compare-and-set. When a backend does not report an etag, the write is last-write-wins.
+The public route and the private notes are one document, saved with a single compare-and-set. Photo bytes are written only after that save succeeds. If the store does not report an etag, the save is refused. Login attempts use the same compare-and-set.
 
 There is no GPS or live location feed.
 
