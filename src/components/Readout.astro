@@ -1,4 +1,5 @@
 ---
+import { anchors, formatPlanDate } from "../data/plan";
 import { formatMiles } from "../lib/format";
 import type { PublicView } from "../lib/public-types";
 
@@ -14,6 +15,9 @@ const { view } = Astro.props;
   <p><strong>{view.legCount}</strong> legs · {view.rideCount} riding days · {view.workCount} work stops</p>
   <p>{view.bookedOrDone} of {view.rideCount} riding legs booked or done</p>
   <p>{view.planningPercent}% of planning published</p>
-  <p>Departs {view.departureLabel}</p>
+  <p>
+    Bike ships {formatPlanDate(anchors.ship)}. Fly to SFO {formatPlanDate(anchors.flySfo)}. Depart San Francisco{" "}
+    {formatPlanDate(anchors.departSanFrancisco)}. Home {formatPlanDate(anchors.home)}.
+  </p>
   <p>{formatMiles(view.milesEntered)} miles entered on the legs · {formatMiles(view.totalMiles)} planned total</p>
 </section>

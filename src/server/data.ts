@@ -1,4 +1,5 @@
 import { randomUUID } from "node:crypto";
+import { milesForLeg, PLANNED_TOTAL_MILES } from "../data/plan";
 import { createRouteSeed } from "../data/route";
 import { mapCities } from "../data/us-map";
 import { isReleased, normalizeDelayHours, viewPublic } from "../lib/publish";
@@ -61,6 +62,7 @@ async function readTripState(): Promise<TripState> {
       changed = true;
     }
   }
+  if (upgradePublishedMiles(decoded.publicTrip)) changed = true;
   if (!changed) return { ...decoded, etag: record.etag };
   const ok = await privateStore().compareAndSetText(
     STATE_KEY,
@@ -81,6 +83,20 @@ async function saveTripState(state: TripState): Promise<void> {
     state.etag,
   );
   if (!ok) throw new Error("Save conflict.");
+}
+
+/** The first published mileage was 3,125, with only San Francisco → Reno filled in at 220. */
+export function upgradePublishedMiles(trip: PublicTrip): boolean {
+  const untouched =
+    trip.totalMiles === 3125 &&
+    trip.legs.length === 14 &&
+    trip.legs.every((leg) => (leg.id === "sf-reno" ? leg.miles === 220 : leg.miles === null));
+  if (!untouched) return false;
+  for (const leg of trip.legs) {
+    leg.miles = leg.kind === "ride" ? milesForLeg(leg.id) : null;
+  }
+  trip.totalMiles = PLANNED_TOTAL_MILES;
+  return true;
 }
 
 function encodeState(publicTrip: PublicTrip, privateTrip: PrivateTrip): string {

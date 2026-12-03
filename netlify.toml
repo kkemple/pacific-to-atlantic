@@ -7,6 +7,12 @@ NODE_VERSION = "22"
 
 # Secrets stay in the Netlify UI. Do not put ADMIN_PASSWORD or SESSION_SECRET here.
 
+# Static files in public/ do not pass through the app middleware.
+[[headers]]
+for = "/*"
+[headers.values]
+  Referrer-Policy = "same-origin"
+
 [[headers]]
 for = "/admin/*"
 [headers.values]

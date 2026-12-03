@@ -1,4 +1,5 @@
 ---
+import { anchors, formatPlanDate } from "../data/plan";
 import { formatMiles } from "../lib/format";
 import type { PublicView } from "../lib/public-types";
 
@@ -28,6 +29,7 @@ const bookedWidth = view.rideCount === 0 ? 0 : Math.round((view.bookedOrDone / v
   </article>
   <article class="stat">
     <p class="label">Departs</p>
-    <p class="stat-value stat-text">{view.departureLabel}</p>
+    <p class="stat-value stat-text">{formatPlanDate(anchors.departSanFrancisco)}</p>
+    <p class="sub">Home {formatPlanDate(anchors.home)}</p>
   </article>
 </section>

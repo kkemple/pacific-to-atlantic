@@ -2,7 +2,7 @@
 
 Spring 2027 motorcycle ride from San Francisco to Virginia Beach, along I-80 and I-70. The public site is the route, the map, and the ride log. Everything else stays in the admin.
 
-14 legs: 11 riding days and 3 work stops (San Francisco pickup, Denver work week, Louisville work week). The planned total is 3,125 miles. Per-leg miles are blank except San Francisco to Reno (220). The public departure line is `June 2027`.
+14 legs: 11 riding days and 3 work stops (San Francisco pickup, Denver work week, Louisville work week). Planned miles are road distances from the public OSRM router (`node scripts/route-miles.mjs`), 3,116 miles in total. The public page also shows the trip dates (bike ships May 17, 2027, fly to SFO June 5, depart San Francisco June 6, home June 27), the nightly town and hotel, and a fuel estimate. The short depart label on the trip form is still `June 2027`.
 
 ## Develop
 
@@ -66,13 +66,13 @@ There is no GPS or live location feed.
 
 ### Public record
 
-Route copy, the 14 legs (title, places, miles, status, road note, work-week flag), the planning **percent**, the publish delay in hours, and ride-log entries (leg, note, photo id, save time).
+Route copy, the 14 legs (title, places, miles, status, road note, work-week flag), the dated nights and hotels, the fuel estimate, the planning **percent**, the publish delay in hours, and ride-log entries (leg, note, photo id, save time).
 
 The save time is how the delay is calculated. It is not rendered.
 
 ### Private record
 
-Exact dates, where he is staying, per-leg fuel / lodging / food / spent, the budget table (label, estimate, actual), the planning checklist, and notes for shipping, the carrier, the dealer, the flight, and work. All of these start empty.
+Private notes: per-leg fuel / lodging / food / spent amounts he types in, the budget table, the planning checklist, and notes for shipping, the carrier, the dealer, the flight, and work. The dated itinerary, hotels, and fuel estimate are public. These note fields still start empty. There is no GPS.
 
 ### Publish delay
 
