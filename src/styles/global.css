@@ -1,52 +1,36 @@
-@font-face {
-  font-family: "Abril Fatface";
-  src: url("/fonts/abril-fatface-latin.woff2") format("woff2");
-  font-weight: 400;
-  font-style: normal;
-  font-display: swap;
-}
-
-@font-face {
-  font-family: "Open Sans";
-  src: url("/fonts/open-sans-latin.woff2") format("woff2");
-  font-weight: 400;
-  font-style: normal;
-  font-display: swap;
-}
-
 :root {
   color-scheme: dark;
-  --navy: #011c39;
-  --poseidon: #143c5d;
-  --cream: #f6f3e7;
-  --thistle: #e7d5c5;
-  --honey: #ffbb55;
-  --autumn: #c44e4f;
-  --bg: var(--navy);
-  --card: #07243f;
-  --ink: var(--cream);
-  --muted: var(--thistle);
-  --line: #1e4a73;
-  --soft: #0c3054;
-  --link: var(--honey);
-  --ridden: #7dcea0;
-  --booked: var(--thistle);
-  --planned: var(--honey);
-  --not-started: var(--thistle);
-  --work: var(--honey);
-  --track: var(--poseidon);
-  --bar: var(--honey);
-  --focus: var(--honey);
-  --on-accent: var(--navy);
-  --button-bg: var(--honey);
-  --button-ink: var(--navy);
-  --map-fill: #0c3054;
-  --map-line: #1e4a73;
-  --error-bg: #3a1820;
-  --error-ink: #ffd2c8;
+  --asphalt: #1a1714;
+  --sand: #f3e2cc;
+  --dust: #c9b8a4;
+  --sunset: #e8893a;
+  --cactus: #6fbf8a;
+  --steel: #8fb4c9;
+  --bg: var(--asphalt);
+  --card: #28231e;
+  --ink: #f4f6f8;
+  --muted: var(--dust);
+  --line: #4a3e34;
+  --soft: #342c26;
+  --link: var(--sunset);
+  --ridden: var(--cactus);
+  --booked: var(--steel);
+  --planned: var(--sunset);
+  --not-started: var(--dust);
+  --work: var(--sunset);
+  --track: #3e342c;
+  --bar: var(--sunset);
+  --focus: var(--sunset);
+  --on-accent: var(--asphalt);
+  --button-bg: var(--sunset);
+  --button-ink: var(--asphalt);
+  --map-fill: #2a241f;
+  --map-line: #4a3e34;
+  --error-bg: #3a221c;
+  --error-ink: #f6d2c4;
   color: var(--ink);
   background: var(--bg);
-  font-family: "Open Sans", "Segoe UI", sans-serif;
+  font-family: "Segoe UI", "Helvetica Neue", Helvetica, Arial, sans-serif;
   font-size: 17px;
   line-height: 1.45;
 }
@@ -54,28 +38,28 @@
 @media (prefers-color-scheme: light) {
   :root {
     color-scheme: light;
-    --bg: var(--cream);
-    --card: #fff9f1;
-    --ink: var(--navy);
-    --muted: var(--poseidon);
-    --line: #d9c8b6;
-    --soft: #f3e7d8;
-    --link: #7a3e10;
-    --ridden: #1f7a45;
-    --booked: var(--poseidon);
-    --planned: #7a3e10;
-    --not-started: var(--poseidon);
-    --work: var(--navy);
-    --track: #e7d5c5;
-    --bar: #7a3e10;
-    --focus: #7a3e10;
-    --on-accent: var(--cream);
-    --button-bg: var(--navy);
-    --button-ink: var(--cream);
-    --map-fill: #e7d5c5;
-    --map-line: #cbb59f;
-    --error-bg: #f8e6df;
-    --error-ink: #7a3e10;
+    --bg: var(--sand);
+    --card: #fff8f1;
+    --ink: var(--asphalt);
+    --muted: #5c4636;
+    --line: #d7c2a8;
+    --soft: #ebd6be;
+    --link: #8e3c10;
+    --ridden: #1b6b3c;
+    --booked: #3e4f5c;
+    --planned: #8e3c10;
+    --not-started: #5c4636;
+    --work: var(--asphalt);
+    --track: #e4cdb4;
+    --bar: #8e3c10;
+    --focus: #8e3c10;
+    --on-accent: #f4f6f8;
+    --button-bg: var(--asphalt);
+    --button-ink: #f4f6f8;
+    --map-fill: #e7d3b8;
+    --map-line: #c4a88a;
+    --error-bg: #f6e0d6;
+    --error-ink: #8e3c10;
   }
 }
 
@@ -86,13 +70,6 @@ body {
   min-height: 100vh;
   background: var(--bg);
   color: var(--ink);
-}
-
-body::before {
-  content: "";
-  display: block;
-  height: 8px;
-  background: linear-gradient(95deg, #011c39, #1e244b, #3c2a5a, #5b2e63, #7a3167, #973564, #b13e5b, #c44e4f);
 }
 
 a { color: var(--link); }
@@ -115,9 +92,9 @@ img { max-width: 100%; height: auto; }
 }
 
 h1, h2, .stat-value, .marker.num, legend, .readout strong {
-  font-family: "Abril Fatface", Georgia, serif;
-  font-weight: 400;
-  letter-spacing: 0;
+  font-family: "Segoe UI", "Helvetica Neue", Helvetica, Arial, sans-serif;
+  font-weight: 700;
+  letter-spacing: -0.03em;
 }
 
 h1 {
@@ -315,7 +292,7 @@ h2 {
 
 .leg-card h3 {
   margin: 0 0 6px;
-  font-family: "Open Sans", "Segoe UI", sans-serif;
+  font-family: "Segoe UI", "Helvetica Neue", Helvetica, Arial, sans-serif;
   font-size: 1.25rem;
   line-height: 1.15;
   font-weight: 400;
@@ -362,7 +339,7 @@ h2 {
 
 .log-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 12px; }
 .log-card { background: var(--card); border: 1px solid var(--line); border-radius: 6px; padding: 14px; }
-.log-card h3 { margin: 0 0 8px; font-size: 1.25rem; font-family: "Open Sans", "Segoe UI", sans-serif; font-weight: 400; }
+.log-card h3 { margin: 0 0 8px; font-size: 1.25rem; font-family: "Segoe UI", "Helvetica Neue", Helvetica, Arial, sans-serif; font-weight: 400; }
 .log-card img { border-radius: 6px; margin-bottom: 8px; display: block; }
 .empty { color: var(--muted); }
 
@@ -438,7 +415,7 @@ button, .button {
 .hint { color: var(--muted); font-size: 14px; }
 .error {
   background: var(--error-bg);
-  border: 1px solid var(--autumn);
+  border: 1px solid var(--link);
   color: var(--error-ink);
   padding: 10px 12px;
   border-radius: 4px;
