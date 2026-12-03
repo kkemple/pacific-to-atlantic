@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { mkdtemp, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
@@ -19,4 +20,8 @@ test("loadDotEnv fills process.env from a file without overriding the shell", as
   delete process.env.PTA_FROM_FILE;
   delete process.env.PTA_FROM_SHELL;
   delete process.env.PTA_EXPORTED;
+});
+
+test("src/env.d.ts is only the Astro client reference", () => {
+  assert.equal(readFileSync("src/env.d.ts", "utf8"), '/// <reference types="astro/client" />\n');
 });
