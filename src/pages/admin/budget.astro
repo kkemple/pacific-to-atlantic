@@ -1,0 +1,56 @@
+---
+export const prerender = false;
+
+import AdminShell from "../../components/AdminShell.astro";
+import { readPrivate } from "../../server/data";
+import { requireSession } from "../../server/session";
+
+const denied = requireSession(Astro);
+if (denied) return denied;
+
+const priv = await readPrivate();
+---
+
+<AdminShell heading="Budget">
+  <form method="post" action="/api/admin/budget">
+    <input type="hidden" name="intent" value="add" />
+    <button class="primary" type="submit">Add a row</button>
+  </form>
+  {
+    priv.budget.length === 0 ? (
+      <p class="hint">No rows yet. Add one here, or import JSON after deploy.</p>
+    ) : (
+      <form method="post" action="/api/admin/budget">
+        {priv.budget.map((row) => (
+          <div class="row-card">
+            <input type="hidden" name="id" value={row.id} />
+            <label class="field">
+              <span>Item</span>
+              <input name="label" value={row.label} />
+            </label>
+            <div class="grid-2">
+              <label class="field">
+                <span>Estimate</span>
+                <input name="estimate" inputmode="decimal" value={row.estimate} />
+              </label>
+              <label class="field">
+                <span>Actual</span>
+                <input name="actual" inputmode="decimal" value={row.actual} />
+              </label>
+            </div>
+          </div>
+        ))}
+        <button class="primary" type="submit">Save budget</button>
+      </form>
+    )
+  }
+  {
+    priv.budget.map((row) => (
+      <form method="post" action="/api/admin/budget">
+        <input type="hidden" name="intent" value="delete" />
+        <input type="hidden" name="id" value={row.id} />
+        <button class="quiet" type="submit">Remove {row.label || "row"}</button>
+      </form>
+    ))
+  }
+</AdminShell>

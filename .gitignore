@@ -1,0 +1,10 @@
+node_modules/
+dist/
+.netlify/
+.astro/
+.data/
+.env
+.env.*
+!.env.example
+trip/
+*.log

@@ -1,0 +1,44 @@
+---
+import Base from "../layouts/Base.astro";
+
+interface Props {
+  heading: string;
+}
+
+const { heading } = Astro.props;
+const path = Astro.url.pathname;
+const links = [
+  ["/admin", "Trip"],
+  ["/admin/route", "Route"],
+  ["/admin/log", "Log"],
+  ["/admin/budget", "Budget"],
+  ["/admin/planning", "Planning"],
+  ["/admin/import", "Import"],
+];
+const error = Astro.url.searchParams.get("error");
+const saved = Astro.url.searchParams.get("saved");
+---
+
+<Base title={`${heading} · Admin`} robots="noindex, nofollow">
+  <div class="wrap">
+    <header>
+      <p class="eyebrow">Admin</p>
+      <h1>{heading}</h1>
+      <nav class="admin-nav" aria-label="Admin">
+        {
+          links.map(([href, label]) => (
+            <a href={href} aria-current={path === href ? "page" : undefined}>
+              {label}
+            </a>
+          ))
+        }
+        <form method="post" action="/api/admin/logout">
+          <button class="quiet" type="submit">Log out</button>
+        </form>
+      </nav>
+    </header>
+    {error === "save" && <p class="error" role="alert">That edit was not saved.</p>}
+    {saved === "1" && <p class="ok">Saved.</p>}
+    <slot />
+  </div>
+</Base>

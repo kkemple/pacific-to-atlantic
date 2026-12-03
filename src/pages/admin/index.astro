@@ -1,0 +1,96 @@
+---
+export const prerender = false;
+
+import AdminShell from "../../components/AdminShell.astro";
+import { delayForForm } from "../../lib/publish";
+import { readPrivate, readPublic } from "../../server/data";
+import { requireSession } from "../../server/session";
+
+const denied = requireSession(Astro);
+if (denied) return denied;
+
+const trip = await readPublic();
+const priv = await readPrivate();
+const delay = delayForForm(trip.delayHours);
+---
+
+<AdminShell heading="Trip">
+  <p class="hint">
+    Ridden legs and ride-log entries go on the public page as soon as you save them.
+    {trip.delayHours > 0
+      ? ` A delay of ${trip.delayHours} hours is on, so new ones wait before they appear.`
+      : " The delay is off."}
+  </p>
+  <form method="post" action="/api/admin/settings">
+    <fieldset>
+      <legend>On the site</legend>
+      <label class="field">
+        <span>Publish delay</span>
+        <span class="grid-2">
+          <input type="number" name="delayAmount" min="0" max="366" step="1" value={delay.amount} />
+          <select name="delayUnit">
+            <option value="hours" selected={delay.unit === "hours"}>hours</option>
+            <option value="days" selected={delay.unit === "days"}>days</option>
+          </select>
+        </span>
+      </label>
+      <p class="hint">0 publishes immediately. Hours or days hold ridden status and new log entries, then release them on their own.</p>
+      <label class="field">
+        <span>Departs</span>
+        <input name="departureLabel" value={trip.departureLabel} maxlength="40" />
+      </label>
+      <p class="hint">Month and year only.</p>
+      <div class="grid-2">
+        <label class="field">
+          <span>Planned miles</span>
+          <input name="totalMiles" inputmode="numeric" value={trip.totalMiles} />
+        </label>
+        <label class="field">
+          <span>Planning percent</span>
+          <input name="planningPercent" inputmode="numeric" value={trip.planningPercent} />
+        </label>
+      </div>
+      <label class="field">
+        <span>Intro</span>
+        <textarea name="dek">{trip.dek}</textarea>
+      </label>
+      <button class="primary" type="submit">Save public settings</button>
+    </fieldset>
+  </form>
+  <form method="post" action="/api/admin/private">
+    <fieldset>
+      <legend>Private</legend>
+      <div class="grid-2">
+        <label class="field">
+          <span>Depart on</span>
+          <input type="date" name="departOn" value={priv.departOn} />
+        </label>
+        <label class="field">
+          <span>Return on</span>
+          <input type="date" name="returnOn" value={priv.returnOn} />
+        </label>
+      </div>
+      <label class="field">
+        <span>Ship</span>
+        <textarea name="shipNote">{priv.shipNote}</textarea>
+      </label>
+      <label class="field">
+        <span>Carrier</span>
+        <textarea name="carrierNote">{priv.carrierNote}</textarea>
+      </label>
+      <label class="field">
+        <span>Dealer</span>
+        <textarea name="dealerNote">{priv.dealerNote}</textarea>
+      </label>
+      <label class="field">
+        <span>Flight</span>
+        <textarea name="flightNote">{priv.flightNote}</textarea>
+      </label>
+      <label class="field">
+        <span>Work</span>
+        <textarea name="ptoNote">{priv.ptoNote}</textarea>
+      </label>
+      <button class="primary" type="submit">Save private notes</button>
+    </fieldset>
+  </form>
+</AdminShell>
