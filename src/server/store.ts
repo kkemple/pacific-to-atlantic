@@ -14,8 +14,8 @@ export interface Kv {
   setText(key: string, value: string): Promise<void>;
   /**
    * Write only when the current etag matches. `null` means the key must be absent.
-   * Returns false when the compare fails. An empty etag means the backend could
-   * not report one; the write proceeds and returns true (last write wins).
+   * Returns false when the compare fails. An empty etag is refused: without one
+   * the write cannot be conditional.
    */
   compareAndSetText(key: string, value: string, expectedEtag: string | null): Promise<boolean>;
   getBytes(key: string): Promise<Uint8Array | null>;
@@ -31,10 +31,16 @@ export type StorePair = {
 
 const localStores = new AsyncLocalStorage<StorePair>();
 let casFailures = 0;
+let byteFailures = 0;
 
 /** Test hook: the next memory compare-and-set calls return false and write nothing. */
 export function failNextCompareAndSet(times = 1): void {
   casFailures += times;
+}
+
+/** Test hook: the next memory byte writes throw and store nothing. */
+export function failNextSetBytes(times = 1): void {
+  byteFailures += times;
 }
 
 export function runWithStores<T>(stores: StorePair, fn: () => Promise<T>): Promise<T> {
@@ -125,6 +131,10 @@ function memoryKv(): Kv {
       return value ? new Uint8Array(value) : null;
     },
     async setBytes(key, value) {
+      if (byteFailures > 0) {
+        byteFailures -= 1;
+        throw new Error("setBytes failed");
+      }
       bytes.set(key, new Uint8Array(value));
     },
     async listByteKeys() {

@@ -10,6 +10,7 @@
     "check": "astro check",
     "typecheck": "tsc --noEmit",
     "map": "node scripts/generate-map.mjs",
+    "pretest": "tsx scripts/check-fresh-build.ts",
     "test": "tsx --test tests/*.test.ts",
     "verify": "npm run check && npm run typecheck && npm run build && npm test"
   },

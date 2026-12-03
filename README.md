@@ -20,7 +20,7 @@ Production is an on-demand Astro app on Netlify (`output: "server"`, `@astrojs/n
 npm run check      # astro check
 npm run typecheck  # tsc --noEmit
 npm run build
-npm test           # needs dist/ from the build
+npm test           # refuses to run when dist/ is older than src/pages
 npm run verify     # check, typecheck, build, test
 ```
 
@@ -60,7 +60,7 @@ Public pages call `loadPublicView()`, which reads **only** the public store, app
 
 Photo bytes live in the private store. Uploads are JPEG or PNG. Each file is rebuilt from an allowlist: a JPEG keeps the start marker, frame and table segments, scan data, and one end marker, and drops anything after that end marker. A PNG keeps the image and color chunks and drops every other chunk and anything after the end chunk. `GET /media/:id` checks the public log entry, and only if the delay has elapsed does it read the bytes. A missing or unreleased id is a 404. There is no list endpoint and no public JSON API.
 
-The public route and the private notes are one document, saved with a single compare-and-set. Photo bytes are written only after that save succeeds. If the store does not report an etag, the save is refused. Login attempts use the same compare-and-set.
+The public route and the private notes are one document, saved with a single compare-and-set. Photo bytes are written under a random key first and deleted if that save loses. If the store does not report an etag, the save is refused. Login attempts use the same compare-and-set. A PNG color profile (`iCCP`) is not kept.
 
 There is no GPS or live location feed.
 
