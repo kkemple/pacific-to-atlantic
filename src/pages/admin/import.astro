@@ -1,0 +1,24 @@
+---
+export const prerender = false;
+
+import AdminShell from "../../components/AdminShell.astro";
+import { emptyImportExample, readPublic } from "../../server/data";
+
+const trip = await readPublic();
+const example = emptyImportExample(trip.legs.map((leg) => leg.id));
+---
+
+<AdminShell heading="Import">
+  <p class="hint">
+    Paste JSON after deploy. Empty strings are fine. Photos are added from the log page, not this file.
+    A ridden status or log entry in the file is stamped with the time of the import, then the delay setting applies.
+  </p>
+  <form method="post" action="/api/admin/import">
+    <label class="field">
+      <span>JSON</span>
+      <textarea name="payload" spellcheck="false" placeholder={example}></textarea>
+    </label>
+    <button class="primary" type="submit">Import</button>
+  </form>
+  <pre class="panel" style="white-space: pre-wrap; overflow: auto;">{example}</pre>
+</AdminShell>

@@ -1,0 +1,53 @@
+---
+export const prerender = false;
+
+import AdminShell from "../../components/AdminShell.astro";
+import { isReleased } from "../../lib/publish";
+import { readPublic } from "../../server/data";
+
+const trip = await readPublic();
+const now = new Date();
+const legs = [...trip.legs].sort((a, b) => a.order - b.order);
+---
+
+<AdminShell heading="Log">
+  <form method="post" action="/api/admin/log" enctype="multipart/form-data">
+    <fieldset>
+      <legend>New entry</legend>
+      <label class="field">
+        <span>Leg</span>
+        <select name="legId">
+          {legs.map((leg) => <option value={leg.id}>{leg.title}</option>)}
+        </select>
+      </label>
+      <label class="field">
+        <span>Note</span>
+        <textarea name="body"></textarea>
+      </label>
+      <label class="field">
+        <span>Photo</span>
+        <input type="file" name="photo" accept="image/jpeg,image/png,image/webp,image/gif" />
+      </label>
+      <button class="primary" type="submit">Save entry</button>
+    </fieldset>
+  </form>
+  <ol class="log-list">
+    {
+      [...trip.logs].reverse().map((entry) => {
+        const leg = legs.find((item) => item.id === entry.legId);
+        const live = isReleased(entry.savedAt, trip.delayHours, now);
+        return (
+          <li class="log-card">
+            <h3>{leg?.title ?? "Leg"}</h3>
+            <p class="miles">{live ? "On the site" : "Waiting on the delay"}</p>
+            {entry.body && <p>{entry.body}</p>}
+            <form method="post" action="/api/admin/log-delete">
+              <input type="hidden" name="id" value={entry.id} />
+              <button class="quiet" type="submit">Remove</button>
+            </form>
+          </li>
+        );
+      })
+    }
+  </ol>
+</AdminShell>

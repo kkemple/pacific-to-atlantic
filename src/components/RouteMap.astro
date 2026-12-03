@@ -1,0 +1,60 @@
+---
+import { mapCities, mapSize, statePaths } from "../data/us-map";
+import type { RouteSegment } from "../lib/public-types";
+
+interface Props {
+  segments: RouteSegment[];
+  workWeekPlaces: string[];
+}
+
+const { segments, workWeekPlaces } = Astro.props;
+const workWeeks = new Set(workWeekPlaces);
+const cityById = new Map(mapCities.map((city) => [city.id, city]));
+---
+
+<figure class="panel map-panel">
+  <svg viewBox={`0 0 ${mapSize.width} ${mapSize.height}`} role="img" aria-label="Route from San Francisco to Virginia Beach">
+    <title>San Francisco to Virginia Beach on I-80 and I-70</title>
+    {statePaths.map((state) => <path class="state" d={state.d} />)}
+    {
+      segments.map((segment) => {
+        const from = cityById.get(segment.fromId);
+        const to = cityById.get(segment.toId);
+        if (!from || !to || segment.fromId === segment.toId) return null;
+        return (
+          <line
+            x1={from.x}
+            y1={from.y}
+            x2={to.x}
+            y2={to.y}
+            class:list={["route-line", segment.status]}
+            stroke-dasharray={segment.status === "not-started" ? "3 4" : undefined}
+          />
+        );
+      })
+    }
+    {
+      mapCities.map((city) =>
+        workWeeks.has(city.id) ? (
+          <rect class="work-mark" x={city.x - 6} y={city.y - 6} width="12" height="12" />
+        ) : (
+          <circle class="city-mark" cx={city.x} cy={city.y} r="5" />
+        ),
+      )
+    }
+    {
+      mapCities.map((city) => (
+        <text class="city-label" x={city.x + city.dx} y={city.y + city.dy} text-anchor={city.anchor}>
+          {city.name}
+        </text>
+      ))
+    }
+  </svg>
+  <ul class="legend">
+    <li><span class="swatch ridden"></span> Ridden</li>
+    <li><span class="swatch booked"></span> Booked</li>
+    <li><span class="swatch planned"></span> Planned</li>
+    <li><span class="swatch not-started"></span> Not started</li>
+    <li><span class="swatch work"></span> Work week</li>
+  </ul>
+</figure>

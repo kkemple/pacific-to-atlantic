@@ -1,0 +1,31 @@
+---
+import type { PublicViewLog } from "../lib/public-types";
+
+interface Props {
+  logs: PublicViewLog[];
+}
+
+const { logs } = Astro.props;
+---
+
+<section id="log">
+  <div class="section-head">
+    <h2>Ride log</h2>
+    <p class="section-meta">Notes and photos</p>
+  </div>
+  {
+    logs.length === 0 ? (
+      <p class="empty">Nothing published yet.</p>
+    ) : (
+      <ol class="log-list">
+        {logs.map((entry) => (
+          <li class="log-card">
+            <h3>{entry.legTitle}</h3>
+            {entry.photoUrl && <img src={entry.photoUrl} alt={`Photo from ${entry.legTitle}`} />}
+            {entry.body && <p>{entry.body}</p>}
+          </li>
+        ))}
+      </ol>
+    )
+  }
+</section>

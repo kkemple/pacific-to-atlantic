@@ -1,0 +1,43 @@
+---
+import { formatMiles, statusLabel } from "../lib/format";
+import type { PublicViewLeg } from "../lib/public-types";
+
+interface Props {
+  legs: PublicViewLeg[];
+  rideCount: number;
+  workCount: number;
+}
+
+const { legs, rideCount, workCount } = Astro.props;
+---
+
+<section id="route">
+  <div class="section-head">
+    <h2>Route</h2>
+    <p class="section-meta">{rideCount} riding days · {workCount} work stops</p>
+  </div>
+  <ol class="legs">
+    {
+      legs.map((leg) => (
+        <li class="leg">
+          <div class="rail" aria-hidden="true">
+            {leg.kind === "work" ? <span class="marker sq"></span> : <span class="marker num">{leg.rideNumber}</span>}
+          </div>
+          <article class="leg-card">
+            <h3>{leg.title}</h3>
+            <div class="leg-meta">
+              {leg.miles !== null && <p class="miles">{formatMiles(leg.miles)} mi</p>}
+              {leg.workWeek && <span class="badge">Work week</span>}
+              {leg.kind === "work" && !leg.workWeek && <span class="badge">Work stop</span>}
+            </div>
+            <p class:list={["status", leg.status]}>
+              <span class="dot" aria-hidden="true"></span>
+              {statusLabel(leg.status)}
+            </p>
+            {leg.roadNote && <p class="road">{leg.roadNote}</p>}
+          </article>
+        </li>
+      ))
+    }
+  </ol>
+</section>

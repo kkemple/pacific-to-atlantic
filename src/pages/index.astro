@@ -1,0 +1,35 @@
+---
+export const prerender = false;
+
+import LegList from "../components/LegList.astro";
+import Readout from "../components/Readout.astro";
+import RideLog from "../components/RideLog.astro";
+import RouteMap from "../components/RouteMap.astro";
+import Stats from "../components/Stats.astro";
+import Base from "../layouts/Base.astro";
+import { loadPublicView } from "../server/data";
+
+const view = await loadPublicView(new Date());
+Astro.response.headers.set("Cache-Control", "public, max-age=0, must-revalidate");
+Astro.response.headers.set("CDN-Cache-Control", "public, max-age=0, must-revalidate");
+
+const workWeekPlaces = view.legs.filter((leg) => leg.workWeek).map((leg) => leg.toPlace);
+---
+
+<Base
+  title="Pacific to Atlantic"
+  description="Spring 2027 motorcycle ride from San Francisco to Virginia Beach."
+>
+  <main class="wrap">
+    <header>
+      <p class="eyebrow">{view.seasonLabel} · {view.routeLabel}</p>
+      <h1>{view.title}</h1>
+      <p class="dek">{view.dek}</p>
+    </header>
+    <RouteMap segments={view.segments} workWeekPlaces={workWeekPlaces} />
+    <Stats view={view} />
+    <LegList legs={view.legs} rideCount={view.rideCount} workCount={view.workCount} />
+    <Readout view={view} />
+    <RideLog logs={view.logs} />
+  </main>
+</Base>

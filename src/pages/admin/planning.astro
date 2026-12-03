@@ -1,0 +1,56 @@
+---
+export const prerender = false;
+
+import AdminShell from "../../components/AdminShell.astro";
+import { readPrivate, readPublic } from "../../server/data";
+
+const priv = await readPrivate();
+const trip = await readPublic();
+---
+
+<AdminShell heading="Planning">
+  <p class="hint">The public page shows only the planning percent from Trip settings ({trip.planningPercent}%). These items stay here.</p>
+  <form method="post" action="/api/admin/checklist">
+    <input type="hidden" name="intent" value="add" />
+    <button class="primary" type="submit">Add an item</button>
+  </form>
+  {
+    priv.checklist.length === 0 ? (
+      <p class="hint">No items yet. Add one here, or import JSON after deploy.</p>
+    ) : (
+      <form method="post" action="/api/admin/checklist">
+        {priv.checklist.map((row) => (
+          <div class="row-card">
+            <input type="hidden" name="id" value={row.id} />
+            <label class="field">
+              <span>Group</span>
+              <input name="group" value={row.group} />
+            </label>
+            <label class="field">
+              <span>Item</span>
+              <input name="text" value={row.text} />
+            </label>
+            <label class="check">
+              <input type="checkbox" name="done" value={row.id} checked={row.done} />
+              <span>Done</span>
+            </label>
+            <label class="field">
+              <span>Note</span>
+              <textarea name="note">{row.note}</textarea>
+            </label>
+          </div>
+        ))}
+        <button class="primary" type="submit">Save planning</button>
+      </form>
+    )
+  }
+  {
+    priv.checklist.map((row) => (
+      <form method="post" action="/api/admin/checklist">
+        <input type="hidden" name="intent" value="delete" />
+        <input type="hidden" name="id" value={row.id} />
+        <button class="quiet" type="submit">Remove item</button>
+      </form>
+    ))
+  }
+</AdminShell>

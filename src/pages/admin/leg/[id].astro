@@ -1,0 +1,123 @@
+---
+export const prerender = false;
+
+import AdminShell from "../../../components/AdminShell.astro";
+import { mapCities } from "../../../data/us-map";
+import { LEG_STATUSES } from "../../../lib/public-types";
+import { statusLabel } from "../../../lib/format";
+import { readPrivate, readPublic } from "../../../server/data";
+import { emptyPrivateLeg } from "../../../server/private-types";
+
+const id = Astro.params.id ?? "";
+const trip = await readPublic();
+const leg = trip.legs.find((item) => item.id === id);
+if (!leg) {
+  return Astro.redirect("/admin/route");
+}
+const priv = (await readPrivate()).legs[leg.id] ?? emptyPrivateLeg();
+---
+
+<AdminShell heading="Leg">
+  <form method="post" action="/api/admin/leg">
+    <input type="hidden" name="id" value={leg.id} />
+    <fieldset>
+      <legend>On the site</legend>
+      <label class="field">
+        <span>Title</span>
+        <input name="title" value={leg.title} required />
+      </label>
+      <div class="grid-2">
+        <label class="field">
+          <span>Kind</span>
+          <select name="kind">
+            <option value="ride" selected={leg.kind === "ride"}>Ride</option>
+            <option value="work" selected={leg.kind === "work"}>Work stop</option>
+          </select>
+        </label>
+        <label class="field">
+          <span>Order</span>
+          <input name="order" inputmode="numeric" value={leg.order} />
+        </label>
+      </div>
+      <label class="check">
+        <input type="checkbox" name="workWeek" value="yes" checked={leg.workWeek} />
+        <span>Work week</span>
+      </label>
+      <div class="grid-2">
+        <label class="field">
+          <span>From</span>
+          <select name="fromPlace">
+            {mapCities.map((city) => <option value={city.id} selected={city.id === leg.fromPlace}>{city.name}</option>)}
+          </select>
+        </label>
+        <label class="field">
+          <span>To</span>
+          <select name="toPlace">
+            {mapCities.map((city) => <option value={city.id} selected={city.id === leg.toPlace}>{city.name}</option>)}
+          </select>
+        </label>
+      </div>
+      <div class="grid-2">
+        <label class="field">
+          <span>Miles</span>
+          <input name="miles" inputmode="numeric" value={leg.miles ?? ""} />
+        </label>
+        <label class="field">
+          <span>Status</span>
+          <select name="status">
+            {LEG_STATUSES.map((status) => <option value={status} selected={status === leg.status}>{statusLabel(status)}</option>)}
+          </select>
+        </label>
+      </div>
+      <label class="field">
+        <span>Road</span>
+        <textarea name="roadNote">{leg.roadNote}</textarea>
+      </label>
+    </fieldset>
+    <fieldset>
+      <legend>Private</legend>
+      <label class="field">
+        <span>On</span>
+        <input type="date" name="on" value={priv.on} />
+      </label>
+      <label class="field">
+        <span>Staying</span>
+        <input name="stay" value={priv.stay} />
+      </label>
+      <label class="field">
+        <span>Day</span>
+        <input name="dayNote" value={priv.dayNote} />
+      </label>
+      <label class="field">
+        <span>Notes</span>
+        <textarea name="note">{priv.note}</textarea>
+      </label>
+      <div class="grid-2">
+        <label class="field">
+          <span>Fuel</span>
+          <input name="fuel" inputmode="decimal" value={priv.fuel} />
+        </label>
+        <label class="field">
+          <span>Lodging</span>
+          <input name="lodging" inputmode="decimal" value={priv.lodging} />
+        </label>
+        <label class="field">
+          <span>Food</span>
+          <input name="food" inputmode="decimal" value={priv.food} />
+        </label>
+        <label class="field">
+          <span>Spent</span>
+          <input name="spent" inputmode="decimal" value={priv.spent} />
+        </label>
+      </div>
+    </fieldset>
+    <button class="primary" type="submit">Save leg</button>
+  </form>
+  <details style="margin-top: 16px;">
+    <summary>Remove this leg</summary>
+    <form method="post" action="/api/admin/leg-delete">
+      <input type="hidden" name="id" value={leg.id} />
+      <button class="quiet" type="submit">Remove</button>
+    </form>
+  </details>
+</AdminShell>

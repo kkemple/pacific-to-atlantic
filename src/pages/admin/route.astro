@@ -1,0 +1,36 @@
+---
+export const prerender = false;
+
+import AdminShell from "../../components/AdminShell.astro";
+import { statusLabel } from "../../lib/format";
+import { displayStatus } from "../../lib/publish";
+import { readPublic } from "../../server/data";
+
+const trip = await readPublic();
+const now = new Date();
+const legs = [...trip.legs].sort((a, b) => a.order - b.order);
+---
+
+<AdminShell heading="Route">
+  <form method="post" action="/api/admin/leg-add">
+    <button class="primary" type="submit">Add a leg</button>
+  </form>
+  <ol class="legs" style="margin-top: 16px;">
+    {
+      legs.map((leg) => {
+        const shown = displayStatus(leg, trip.delayHours, now);
+        return (
+          <li class="leg-card">
+            <h3>
+              <a href={`/admin/leg/${leg.id}`}>{leg.title}</a>
+            </h3>
+            <p class="miles">
+              Saved {statusLabel(leg.status)}
+              {shown !== leg.status ? ` · public shows ${statusLabel(shown)}` : ""}
+            </p>
+          </li>
+        );
+      })
+    }
+  </ol>
+</AdminShell>

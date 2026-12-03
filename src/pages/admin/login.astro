@@ -1,0 +1,42 @@
+---
+export const prerender = false;
+
+import Base from "../../layouts/Base.astro";
+import { adminConfigured, readSession } from "../../server/auth";
+
+if (adminConfigured() && readSession(Astro.request)) {
+  return Astro.redirect("/admin");
+}
+
+const error = Astro.url.searchParams.get("error");
+const message =
+  error === "off"
+    ? "Admin is turned off until the server environment is configured."
+    : error === "slow"
+      ? "Too many attempts. Wait and try again."
+      : error === "auth"
+        ? "That password was not accepted."
+        : null;
+const configured = adminConfigured();
+---
+
+<Base title="Admin login" robots="noindex, nofollow">
+  <main class="wrap login">
+    <p class="eyebrow">Pacific to Atlantic</p>
+    <h1>Admin</h1>
+    {message && <p class="error" role="alert">{message}</p>}
+    {
+      configured ? (
+        <form method="post" action="/api/admin/login">
+          <label class="field">
+            <span>Password</span>
+            <input type="password" name="password" autocomplete="current-password" required />
+          </label>
+          <button class="primary" type="submit">Log in</button>
+        </form>
+      ) : (
+        <p class="hint">Admin is turned off until the server environment is configured.</p>
+      )
+    }
+  </main>
+</Base>

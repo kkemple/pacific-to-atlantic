@@ -1,0 +1,43 @@
+{
+  "name": "pacific-to-atlantic",
+  "version": "1.0.0",
+  "description": "Pacific to Atlantic: Kurt's Spring 2027 cross-country motorcycle ride, SF to Virginia Beach.",
+  "type": "module",
+  "scripts": {
+    "dev": "astro dev",
+    "build": "astro build",
+    "preview": "astro preview",
+    "check": "astro check",
+    "typecheck": "tsc --noEmit",
+    "map": "node scripts/generate-map.mjs",
+    "test": "tsx --test tests/*.test.ts",
+    "verify": "npm run check && npm run typecheck && npm run build && npm test"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/kkemple/pacific-to-atlantic.git"
+  },
+  "license": "ISC",
+  "bugs": {
+    "url": "https://github.com/kkemple/pacific-to-atlantic/issues"
+  },
+  "homepage": "https://github.com/kkemple/pacific-to-atlantic#readme",
+  "dependencies": {
+    "@astrojs/netlify": "^8.2.14",
+    "@fontsource/barlow-condensed": "^5.3.0",
+    "@netlify/blobs": "^11.1.12",
+    "astro": "^7.4.14"
+  },
+  "devDependencies": {
+    "@astrojs/check": "^0.9.12",
+    "@types/d3-geo": "^3.1.1",
+    "@types/node": "^26.6.11",
+    "@types/topojson-client": "^3.1.5",
+    "@types/topojson-specification": "^1.0.5",
+    "d3-geo": "^3.1.2",
+    "topojson-client": "^3.1.0",
+    "tsx": "^4.23.15",
+    "typescript": "^5.9.3",
+    "us-atlas": "^3.0.1"
+  }
+}
