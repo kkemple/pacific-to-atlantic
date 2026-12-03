@@ -10,7 +10,7 @@ All work in this repo is the exact correct work only.
 
 If an input was wrong, use the correct value silently. Version history carries the context.
 
-`scripts/check-no-comments.mjs` and `scripts/check-branch-rules.mjs` are shared blobs. The same bytes ship in every site repo.
+`scripts/check-no-comments.ts` and `scripts/check-branch-rules.ts` are shared blobs. The same bytes ship in every site repo. `.mdx` is not a supported extension.
 
 - CI is one job per check: `comments`, `typecheck`, `test`, `build`, and `branch-rules`.
 - The default-branch ruleset requires a pull request and those status checks with strict mode on. It has no bypass actors.

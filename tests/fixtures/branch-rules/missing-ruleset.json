@@ -1,26 +1,56 @@
 {
   "defaultBranch": "main",
-  "jobs": ["comments", "typecheck", "test", "build", "data-contract", "branch-rules"],
+  "jobs": [
+    "comments",
+    "typecheck",
+    "test",
+    "build",
+    "data-contract",
+    "branch-rules"
+  ],
   "rulesets": [],
   "branchRules": [
     {
       "type": "pull_request",
-      "parameters": { "strict_required_status_checks_policy": false, "required_status_checks": [] }
+      "parameters": {
+        "strict_required_status_checks_policy": false,
+        "required_status_checks": []
+      }
     },
     {
       "type": "required_status_checks",
       "parameters": {
         "strict_required_status_checks_policy": true,
         "required_status_checks": [
-          { "context": "comments" },
-          { "context": "typecheck" },
-          { "context": "test" },
-          { "context": "build" },
-          { "context": "data-contract" },
-          { "context": "branch-rules" }
+          {
+            "context": "comments",
+            "integration_id": 15368
+          },
+          {
+            "context": "typecheck",
+            "integration_id": 15368
+          },
+          {
+            "context": "test",
+            "integration_id": 15368
+          },
+          {
+            "context": "build",
+            "integration_id": 15368
+          },
+          {
+            "context": "data-contract",
+            "integration_id": 15368
+          },
+          {
+            "context": "branch-rules",
+            "integration_id": 15368
+          }
         ]
       }
     }
   ],
-  "expect": "no active ruleset"
+  "expect": [
+    "no active ruleset targets main"
+  ]
 }

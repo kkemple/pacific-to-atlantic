@@ -5,7 +5,7 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import { test } from "node:test";
 
-const script = path.resolve("scripts/check-no-comments.mjs");
+const script = path.resolve("scripts/check-no-comments.ts");
 const fixtures = path.resolve("tests/fixtures/comments");
 
 function run(files: string[]) {

@@ -1,10 +1,9 @@
+import { parse } from "@astrojs/compiler-rs";
 import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import ts from "typescript";
 
-const codeExt = new Set([".ts", ".tsx", ".js", ".mjs", ".cjs", ".jsx", ".astro", ".html", ".css"]);
-const hashExt = new Set([".yml", ".yaml", ".toml"]);
 const locks = new Set([
   "package-lock.json",
   "npm-shrinkwrap.json",
@@ -45,23 +44,111 @@ function isEnvName(name = "") {
 
 function kindOf(file = "") {
   const name = baseName(file);
-  if (locks.has(name)) return "";
-  if (name.endsWith(".md") || name.endsWith(".mdx")) return "";
+  if (locks.has(name) || name === ".gitignore") return "data";
+  if (name.endsWith(".md")) return "markdown";
   if (isEnvName(name)) return "hash";
   const ext = path.extname(name).toLowerCase();
-  if (hashExt.has(ext)) return "hash";
+  if (ext === ".ts" || ext === ".tsx" || ext === ".mts" || ext === ".cts" || ext === ".js" || ext === ".jsx" || ext === ".mjs" || ext === ".cjs") {
+    return "code";
+  }
+  if (ext === ".astro") return "astro";
   if (ext === ".css") return "css";
-  if (ext === ".html" || ext === ".astro") return ext.slice(1);
-  if (codeExt.has(ext)) return "code";
-  return "";
+  if (ext === ".html" || ext === ".svg" || ext === ".xml") return "html";
+  if (ext === ".yml" || ext === ".yaml" || ext === ".toml") return "hash";
+  if (ext === ".json") return "json";
+  if (
+    ext === ".xlsx" ||
+    ext === ".png" ||
+    ext === ".jpg" ||
+    ext === ".jpeg" ||
+    ext === ".webp" ||
+    ext === ".gif" ||
+    ext === ".ico" ||
+    ext === ".woff" ||
+    ext === ".woff2" ||
+    ext === ".lockb"
+  ) {
+    return "binary";
+  }
+  if (ext === ".txt" || ext === ".lock") return "data";
+  return "unknown";
 }
 
-function isBinary(text = "") {
-  const n = Math.min(text.length, 8000);
+function byteAt(bytes: Buffer, index: number): number {
+  return bytes[index] ?? -1;
+}
+
+function hasNul(bytes: Buffer): boolean {
+  const n = Math.min(bytes.length, 8000);
   for (let i = 0; i < n; i += 1) {
-    if (text.charCodeAt(i) === 0) return true;
+    if (byteAt(bytes, i) === 0) return true;
   }
   return false;
+}
+
+function hasMagic(bytes: Buffer): boolean {
+  if (
+    bytes.length >= 8 &&
+    byteAt(bytes, 0) === 0x89 &&
+    byteAt(bytes, 1) === 0x50 &&
+    byteAt(bytes, 2) === 0x4e &&
+    byteAt(bytes, 3) === 0x47 &&
+    byteAt(bytes, 4) === 0x0d &&
+    byteAt(bytes, 5) === 0x0a &&
+    byteAt(bytes, 6) === 0x1a &&
+    byteAt(bytes, 7) === 0x0a
+  ) {
+    return true;
+  }
+  if (bytes.length >= 3 && byteAt(bytes, 0) === 0xff && byteAt(bytes, 1) === 0xd8 && byteAt(bytes, 2) === 0xff) return true;
+  if (
+    bytes.length >= 6 &&
+    byteAt(bytes, 0) === 0x47 &&
+    byteAt(bytes, 1) === 0x49 &&
+    byteAt(bytes, 2) === 0x46 &&
+    byteAt(bytes, 3) === 0x38 &&
+    (byteAt(bytes, 4) === 0x37 || byteAt(bytes, 4) === 0x39) &&
+    byteAt(bytes, 5) === 0x61
+  ) {
+    return true;
+  }
+  if (
+    bytes.length >= 12 &&
+    byteAt(bytes, 0) === 0x52 &&
+    byteAt(bytes, 1) === 0x49 &&
+    byteAt(bytes, 2) === 0x46 &&
+    byteAt(bytes, 3) === 0x46 &&
+    byteAt(bytes, 8) === 0x57 &&
+    byteAt(bytes, 9) === 0x45 &&
+    byteAt(bytes, 10) === 0x42 &&
+    byteAt(bytes, 11) === 0x50
+  ) {
+    return true;
+  }
+  if (bytes.length >= 4 && byteAt(bytes, 0) === 0 && byteAt(bytes, 1) === 0 && byteAt(bytes, 2) === 1 && byteAt(bytes, 3) === 0) return true;
+  if (
+    bytes.length >= 4 &&
+    byteAt(bytes, 0) === 0x50 &&
+    byteAt(bytes, 1) === 0x4b &&
+    (byteAt(bytes, 2) === 3 || byteAt(bytes, 2) === 5 || byteAt(bytes, 2) === 7) &&
+    (byteAt(bytes, 3) === 4 || byteAt(bytes, 3) === 6 || byteAt(bytes, 3) === 8)
+  ) {
+    return true;
+  }
+  if (
+    bytes.length >= 4 &&
+    byteAt(bytes, 0) === 0x77 &&
+    byteAt(bytes, 1) === 0x4f &&
+    byteAt(bytes, 2) === 0x46 &&
+    (byteAt(bytes, 3) === 0x46 || byteAt(bytes, 3) === 0x32)
+  ) {
+    return true;
+  }
+  return false;
+}
+
+function isRealBinary(bytes: Buffer): boolean {
+  return hasMagic(bytes) || hasNul(bytes);
 }
 
 function isIdentStart(c = "") {
@@ -95,12 +182,6 @@ function isSchemeUrl(text = "", i = 0) {
   return (head >= 65 && head <= 90) || (head >= 97 && head <= 122);
 }
 
-function allowedLine(slice = "") {
-  if (!slice.startsWith("///")) return false;
-  let i = 3;
-  while (slice[i] === " " || slice[i] === "\t") i += 1;
-  return slice.startsWith("<reference", i);
-}
 
 function lineEnd(text = "", i = 0) {
   const at = text.indexOf("\n", i);
@@ -201,7 +282,7 @@ function scanCode(text = "", state = { i: 0, line: 1 }, report = (line = 0) => {
         continue;
       }
       const end = lineEnd(text, state.i);
-      if (!allowedLine(text.slice(state.i, end))) report(state.line);
+      report(state.line);
       state.i = end;
       expectRegex = true;
       continue;
@@ -353,21 +434,19 @@ function findCloseScript(text = "", i = 0) {
   return text.length;
 }
 
-function blankChunks() {
-  const chunks = [];
-  chunks.push({ text: "", line: 0, scriptKind: ts.ScriptKind.TS });
-  chunks.push({ text: "", line: 0, scriptKind: ts.ScriptKind.TSX });
-  chunks.push({ text: "", line: 0, scriptKind: ts.ScriptKind.JS });
-  chunks.push({ text: "", line: 0, scriptKind: ts.ScriptKind.JSX });
-  chunks.length = 0;
-  return chunks;
+
+type ScriptChunk = { text: string; line: number; scriptKind: ts.ScriptKind };
+
+function blankChunks(): ScriptChunk[] {
+  return [];
 }
 
 function scriptKindForExt(ext = "") {
   if (ext === ".tsx") return ts.ScriptKind.TSX;
   if (ext === ".jsx") return ts.ScriptKind.JSX;
   if (ext === ".js" || ext === ".mjs" || ext === ".cjs") return ts.ScriptKind.JS;
-  return ts.ScriptKind.TS;
+  if (ext === ".ts" || ext === ".mts" || ext === ".cts") return ts.ScriptKind.TS;
+  throw new Error(`no script kind for ${ext}`);
 }
 
 function scriptKindFromOpen(openTag = "") {
@@ -375,8 +454,8 @@ function scriptKindFromOpen(openTag = "") {
   return ts.ScriptKind.TS;
 }
 
-function assertionLines(text = "", scriptKind = ts.ScriptKind.TS, startLine = 1) {
-  const hits = [0].slice(0, 0);
+function assertionLines(text = "", scriptKind = ts.ScriptKind.TS, startLine = 1): number[] {
+  const hits: number[] = [];
   const source = ts.createSourceFile("scan.ts", text, ts.ScriptTarget.Latest, true, scriptKind);
   ts.forEachChild(source, function walk(node) {
     if (ts.isAsExpression(node)) {
@@ -452,45 +531,182 @@ function scanMarkup(text = "", state = { i: 0, line: 1 }, report = (line = 0) =>
   }
 }
 
-function frontmatterSpan(text = "") {
-  if (!text.startsWith("---")) return null;
-  let i = 3;
-  if (text[i] === "\r") i += 1;
-  if (text[i] !== "\n") return null;
-  i += 1;
-  const codeStart = i;
+function jsonCommentLines(text = "") {
+  const scanner = ts.createScanner(ts.ScriptTarget.Latest, false, ts.LanguageVariant.Standard, text);
+  const hits = [];
+  while (true) {
+    const token = scanner.scan();
+    if (token === ts.SyntaxKind.EndOfFileToken) break;
+    if (token === ts.SyntaxKind.SingleLineCommentTrivia || token === ts.SyntaxKind.MultiLineCommentTrivia) {
+      hits.push(lineAt(text, scanner.getTokenStart()));
+    }
+  }
+  return hits;
+}
+
+function markdownCommentLines(text = "") {
+  const hits = [];
+  let i = 0;
+  let line = 1;
+  let fence = "";
   while (i < text.length) {
-    if (text[i] === "\n" && text.startsWith("---", i + 1)) {
-      const after = i + 4;
-      if (after >= text.length || text[after] === "\n" || text[after] === "\r") {
-        return { codeStart, codeEnd: i, rest: after };
+    if (text[i] === "\n") {
+      line += 1;
+      i += 1;
+      continue;
+    }
+    const atLineStart = i === 0 || text[i - 1] === "\n";
+    if (fence) {
+      if (atLineStart && text.startsWith(fence, i)) {
+        fence = "";
+        const end = lineEnd(text, i);
+        i = end;
+        continue;
       }
+      i += 1;
+      continue;
+    }
+    if (atLineStart) {
+      let j = i;
+      while (text[j] === " " || text[j] === "\t") j += 1;
+      if (text.startsWith("```", j) || text.startsWith("~~~", j)) {
+        fence = text.slice(j, j + 3);
+        const end = lineEnd(text, j);
+        i = end;
+        continue;
+      }
+    }
+    if (text[i] === "`") {
+      i += 1;
+      while (i < text.length && text[i] !== "`" && text[i] !== "\n") i += 1;
+      if (text[i] === "`") i += 1;
+      continue;
+    }
+    if (text.startsWith("<!--", i) || text.startsWith("{/*", i)) {
+      hits.push(line);
+      const end = lineEnd(text, i);
+      i = end;
+      continue;
     }
     i += 1;
   }
-  return null;
+  return hits;
+}
+
+function lineAt(text = "", offset = 0) {
+  let line = 1;
+  const stop = Math.min(offset, text.length);
+  for (let i = 0; i < stop; i += 1) if (text[i] === "\n") line += 1;
+  return line;
+}
+
+function scanSlice(text = "", start = 0, end = 0, report = (line = 0) => { void line; }, scriptKind = ts.ScriptKind.TS) {
+  if (end < start) return;
+  const slice = text.slice(start, end);
+  const line = lineAt(text, start);
+  scanCode(slice, { i: 0, line }, report, false);
+  for (const hit of assertionLines(slice, scriptKind, line)) report(hit);
+}
+
+function stringField(node: object, key: string): string | undefined {
+  if (!Object.hasOwn(node, key)) return undefined;
+  const value = Object.getOwnPropertyDescriptor(node, key)?.value;
+  return typeof value === "string" ? value : undefined;
+}
+
+function numberField(node: object, key: string): number | undefined {
+  if (!Object.hasOwn(node, key)) return undefined;
+  const value = Object.getOwnPropertyDescriptor(node, key)?.value;
+  return typeof value === "number" ? value : undefined;
+}
+
+function objectField(node: object, key: string): object | undefined {
+  if (!Object.hasOwn(node, key)) return undefined;
+  const value = Object.getOwnPropertyDescriptor(node, key)?.value;
+  if (!value || typeof value !== "object" || Array.isArray(value)) return undefined;
+  return value;
+}
+
+function walkAst(node: object | null | undefined, visit: (node: object) => void): void {
+  if (!node || Array.isArray(node)) return;
+  if (typeof stringField(node, "type") === "string") visit(node);
+  for (const value of Object.values(node)) {
+    if (Array.isArray(value)) {
+      for (const child of value) {
+        if (child && typeof child === "object") walkAst(child, visit);
+      }
+    } else if (value && typeof value === "object") walkAst(value, visit);
+  }
 }
 
 function scanAstro(text = "", report = (line = 0) => { void line; }) {
-  const scripts = blankChunks();
-  const fence = frontmatterSpan(text);
-  if (!fence) {
-    scanMarkup(text, { i: 0, line: 1 }, report, scripts);
-  } else {
-    let line = 1;
-    for (let k = 0; k < fence.codeStart; k += 1) if (text[k] === "\n") line += 1;
-    const chunk = text.slice(fence.codeStart, fence.codeEnd);
-    const inner = { i: 0, line };
-    scanCode(chunk, inner, report, false);
-    for (const hit of assertionLines(chunk, ts.ScriptKind.TS, line)) report(hit);
-    let restLine = line;
-    for (let k = 0; k < chunk.length; k += 1) if (chunk[k] === "\n") restLine += 1;
-    for (let k = fence.codeEnd; k < fence.rest; k += 1) if (text[k] === "\n") restLine += 1;
-    scanMarkup(text, { i: fence.rest, line: restLine }, report, scripts);
+  let parsed;
+  try {
+    parsed = parse(text);
+  } catch {
+    report(1);
+    return;
   }
-  for (const script of scripts) {
-    for (const hit of assertionLines(script.text, script.scriptKind, script.line)) report(hit);
+  for (const diagnostic of parsed.diagnostics) {
+    if (diagnostic.severity !== "error") continue;
+    const label = diagnostic.labels[0];
+    report(label && typeof label.line === "number" ? label.line : 1);
   }
+  walkAst(parsed.ast, (node) => {
+    const type = stringField(node, "type");
+    const nodeStart = numberField(node, "start");
+    const nodeEnd = numberField(node, "end");
+    if (type === "AstroFrontmatter" && nodeStart !== undefined && nodeEnd !== undefined) {
+      let start = nodeStart;
+      let end = nodeEnd;
+      if (text.startsWith("---", start)) {
+        const nl = text.indexOf("\n", start);
+        if (nl >= 0 && nl < end) start = nl + 1;
+      }
+      const closing = text.lastIndexOf("---", Math.max(start, end - 1));
+      if (closing >= start && closing < end) end = closing;
+      scanSlice(text, start, end, report, ts.ScriptKind.TS);
+    } else if (type === "AstroScript" && nodeStart !== undefined && nodeEnd !== undefined) {
+      const raw = text.slice(nodeStart, nodeEnd);
+      const open = raw.indexOf(">");
+      const close = raw.lastIndexOf("</");
+      if (open >= 0 && close > open) {
+        scanSlice(text, nodeStart + open + 1, nodeStart + close, report, scriptKindFromOpen(raw.slice(0, open + 1)));
+      }
+    } else if (type === "JSXExpressionContainer") {
+      const expression = objectField(node, "expression");
+      const start = expression && numberField(expression, "start");
+      const end = expression && numberField(expression, "end");
+      if (start === undefined || end === undefined) return;
+      scanSlice(text, start, end, report, ts.ScriptKind.TSX);
+    } else if (type === "AstroComment") {
+      const start = numberField(node, "start");
+      if (start !== undefined) report(lineAt(text, start));
+    } else if (type === "JSXElement" && nodeStart !== undefined && nodeEnd !== undefined) {
+      const opening = objectField(node, "openingElement");
+      const nameNode = opening && objectField(opening, "name");
+      const tag = nameNode && stringField(nameNode, "name");
+      const raw = opening && text.slice(numberField(opening, "start") ?? nodeStart, numberField(opening, "end") ?? nodeStart);
+      const openEnd = opening && numberField(opening, "end");
+      const closing = objectField(node, "closingElement");
+      const closeStart = closing && numberField(closing, "start");
+      if (openEnd !== undefined && closeStart !== undefined && closeStart >= openEnd) {
+        if (tag === "style") scanSlice(text, openEnd, closeStart, report, ts.ScriptKind.JS);
+        if (tag === "style" || (raw && raw.includes("is:raw"))) {
+          const body = text.slice(openEnd, closeStart);
+          const at = body.indexOf("<!--");
+          if (at >= 0) report(lineAt(text, openEnd + at));
+        }
+      }
+    } else if (type === "JSXAttribute") {
+      const nameNode = objectField(node, "name");
+      const attr = nameNode && stringField(nameNode, "name");
+      if (attr === "set:html" && nodeStart !== undefined && nodeEnd !== undefined) {
+        const value = text.slice(nodeStart, nodeEnd);
+        if (value.includes("<!--")) report(lineAt(text, nodeStart + value.indexOf("<!--")));
+      }
+    }
+  });
 }
 
 function scanHash(text = "", report = (line = 0) => { void line; }) {
@@ -548,21 +764,29 @@ function prepareCode(text = "") {
   return { text: text.slice(nl + 1), line: 2, offset: nl + 1 };
 }
 
-function scanFile(file = "", text = "") {
+function scanFile(file = "", text = "", bytes: Buffer = Buffer.from(text)) {
   const kind = kindOf(file);
-  if (!kind || isBinary(text)) return [];
-  const lines = new Set();
+  if (kind === "unknown") return [1];
+  if (kind === "binary") return isRealBinary(bytes) ? [] : [1];
+  if (kind === "data") return [];
+  const lines = new Set<number>();
   const report = (line = 0) => {
     lines.add(line);
   };
   if (kind === "hash") scanHash(text, report);
   else if (kind === "html") scanMarkup(text, { i: 0, line: 1 }, report);
-  else if (kind === "astro") scanAstro(text, report);
+  else if (kind === "json") {
+    for (const hit of jsonCommentLines(text)) report(hit);
+  } else if (kind === "markdown") {
+    for (const hit of markdownCommentLines(text)) report(hit);
+  } else if (kind === "astro") scanAstro(text, report);
   else {
     const prepared = prepareCode(text);
     scanCode(prepared.text, { i: 0, line: prepared.line }, report, false);
-    const ext = path.extname(file).toLowerCase();
-    for (const hit of assertionLines(prepared.text, scriptKindForExt(ext), prepared.line)) report(hit);
+    if (kind === "code") {
+      const ext = path.extname(file).toLowerCase();
+      for (const hit of assertionLines(prepared.text, scriptKindForExt(ext), prepared.line)) report(hit);
+    }
   }
   return [...lines].sort((a, b) => a - b);
 }
@@ -571,13 +795,13 @@ const files = process.argv.slice(2);
 const list = files.length ? files : trackedFiles();
 let failed = false;
 for (const file of list) {
-  let text;
+  let bytes;
   try {
-    text = readFileSync(file, "utf8");
+    bytes = readFileSync(file);
   } catch {
     continue;
   }
-  for (const line of scanFile(file, text)) {
+  for (const line of scanFile(file, bytes.toString("utf8"), bytes)) {
     console.error(`${file}:${line}`);
     failed = true;
   }

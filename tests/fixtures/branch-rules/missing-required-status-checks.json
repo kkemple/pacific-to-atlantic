@@ -1,0 +1,39 @@
+{
+  "defaultBranch": "main",
+  "jobs": [
+    "comments",
+    "typecheck",
+    "test",
+    "build",
+    "data-contract",
+    "branch-rules"
+  ],
+  "rulesets": [
+    {
+      "enforcement": "active",
+      "target": "branch",
+      "conditions": {
+        "ref_name": {
+          "include": [
+            "~DEFAULT_BRANCH"
+          ],
+          "exclude": []
+        }
+      },
+      "rules": [],
+      "bypass_actors": []
+    }
+  ],
+  "branchRules": [
+    {
+      "type": "pull_request",
+      "parameters": {
+        "strict_required_status_checks_policy": false,
+        "required_status_checks": []
+      }
+    }
+  ],
+  "expect": [
+    "required_status_checks rule is missing"
+  ]
+}

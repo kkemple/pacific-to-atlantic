@@ -1,0 +1,39 @@
+{
+  "defaultBranch": "main",
+  "jobs": [],
+  "rulesets": [
+    {
+      "enforcement": "active",
+      "target": "branch",
+      "conditions": {
+        "ref_name": {
+          "include": [
+            "~DEFAULT_BRANCH"
+          ],
+          "exclude": []
+        }
+      },
+      "rules": [],
+      "bypass_actors": []
+    }
+  ],
+  "branchRules": [
+    {
+      "type": "pull_request",
+      "parameters": {
+        "strict_required_status_checks_policy": false,
+        "required_status_checks": []
+      }
+    },
+    {
+      "type": "required_status_checks",
+      "parameters": {
+        "strict_required_status_checks_policy": true,
+        "required_status_checks": []
+      }
+    }
+  ],
+  "expect": [
+    "ci.yml has no jobs"
+  ]
+}
