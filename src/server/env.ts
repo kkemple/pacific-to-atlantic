@@ -3,10 +3,6 @@ import path from "node:path";
 
 let loadedDefault = false;
 
-/**
- * Copy `.env` into process.env when the shell did not set the key.
- * Vite exposes those values on import.meta.env, which this server code does not read.
- */
 export function loadDotEnv(file?: string): void {
   const target = file ?? path.join(process.cwd(), ".env");
   if (file === undefined) {

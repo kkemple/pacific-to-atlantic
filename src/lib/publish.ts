@@ -2,10 +2,6 @@ import type { FallbackStatus, LegStatus, PublicLeg, PublicTrip, PublicView } fro
 
 const HOUR_MS = 3_600_000;
 
-/**
- * Delay is off at 0: ridden status and log entries are public as soon as they are saved.
- * A positive delay holds them until that many hours after the save time.
- */
 export function isReleased(savedAt: string | null, delayHours: number, now: Date): boolean {
   if (!Number.isFinite(delayHours) || delayHours <= 0) return true;
   if (!savedAt) return false;

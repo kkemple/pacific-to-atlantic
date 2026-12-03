@@ -1,16 +1,9 @@
-/**
- * Decode once, collapse slashes, drop "." and "..", and lowercase.
- * Admin checks use this instead of the raw request path. Astro decodes before
- * it picks a page, so a literal "/admin" check misses "/%61dmin".
- */
 export function normalizePath(input: string): string {
   let value = input.trim();
   if (!value.startsWith("/")) value = `/${value}`;
   try {
     value = decodeURIComponent(value);
-  } catch {
-    // A broken "%" stays in the string. It will not normalize to /admin.
-  }
+  } catch {}
   value = value.replace(/\\/g, "/");
   const segments: string[] = [];
   for (const part of value.split("/")) {

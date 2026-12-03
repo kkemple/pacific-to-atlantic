@@ -97,9 +97,6 @@ export async function loginBlocked(ip: string, now = Date.now()): Promise<boolea
 
 export async function noteLoginFailure(ip: string, now = Date.now()): Promise<number> {
   const key = throttleKey(ip);
-  // Read-modify-write. Netlify Blobs can compare-and-set with onlyIfMatch / onlyIfNew,
-  // and a lost etag is retried. A backend that returns an empty etag cannot do that
-  // and the write is last-write-wins for this counter.
   for (let attempt = 0; attempt < 6; attempt += 1) {
     const record = await privateStore().getTextRecord(key);
     const recent = failuresFrom(record?.text ?? null, now);

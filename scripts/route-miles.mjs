@@ -1,9 +1,3 @@
-/**
- * Recompute planned leg miles from the public OSRM driving router.
- * No API key. Prints miles; it does not write src/data/plan.ts.
- *
- *   node scripts/route-miles.mjs
- */
 const points = [
   ["sf", -122.4194, 37.7749],
   ["reno", -119.8138, 39.5296],

@@ -12,11 +12,6 @@ export interface Kv {
   getText(key: string): Promise<string | null>;
   getTextRecord(key: string): Promise<TextRecord | null>;
   setText(key: string, value: string): Promise<void>;
-  /**
-   * Write only when the current etag matches. `null` means the key must be absent.
-   * Returns false when the compare fails. An empty etag is refused: without one
-   * the write cannot be conditional.
-   */
   compareAndSetText(key: string, value: string, expectedEtag: string | null): Promise<boolean>;
   getBytes(key: string): Promise<Uint8Array | null>;
   setBytes(key: string, value: Uint8Array): Promise<void>;
@@ -35,12 +30,10 @@ let byteFailures = 0;
 let casCalls = 0;
 let casFailOn = 0;
 
-/** Test hook: the next memory compare-and-set calls return false and write nothing. */
 export function failNextCompareAndSet(times = 1): void {
   casFailures += times;
 }
 
-/** Test hook: the Nth memory compare-and-set (1-based) returns false and writes nothing. */
 export function failCompareAndSetOnCall(n: number): void {
   casCalls = 0;
   casFailOn = n;
@@ -53,7 +46,6 @@ export function resetStoreFaults(): void {
   casFailOn = 0;
 }
 
-/** Test hook: the next memory byte writes throw and store nothing. */
 export function failNextSetBytes(times = 1): void {
   byteFailures += times;
 }
@@ -137,7 +129,6 @@ function memoryKv(): Kv {
         casFailures -= 1;
         return false;
       }
-      // An empty etag cannot prove this write is conditional, so refuse it.
       if (expectedEtag === "") return false;
       const current = text.get(key) ?? null;
       const currentEtag = current?.etag ?? null;
@@ -253,7 +244,6 @@ function netlifyKv(name: string): Kv {
       await store.set(key, value);
     },
     async compareAndSetText(key, value, expectedEtag) {
-      // No etag means the write cannot be conditional. Refuse it instead of last-write-wins.
       if (expectedEtag === "") return false;
       const store = await open(name);
       const result = await store.set(

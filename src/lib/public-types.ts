@@ -3,7 +3,6 @@ export type LegStatus = (typeof LEG_STATUSES)[number];
 export type FallbackStatus = Exclude<LegStatus, "ridden">;
 export type LegKind = "ride" | "work";
 
-/** Stored in the public blob. Save timestamps stay server-side and are not rendered. */
 export type PublicLeg = {
   id: string;
   order: number;
@@ -36,7 +35,6 @@ export type PublicTrip = {
   departureLabel: string;
   totalMiles: number;
   planningPercent: number;
-  /** Hours before a ridden status or log entry is visible. 0 publishes on save. */
   delayHours: number;
   legs: PublicLeg[];
   logs: PublicLog[];
@@ -70,7 +68,6 @@ export type RouteSegment = {
   status: LegStatus;
 };
 
-/** The only object public pages are allowed to render. */
 export type PublicView = {
   seasonLabel: string;
   routeLabel: string;

@@ -1,9 +1,5 @@
 import { normalizePath } from "./path";
 
-/**
- * Netlify's own client address only. X-Forwarded-For is not consulted; a caller can set it.
- * `clientAddress` is Astro's view of that same Netlify address (context.clientAddress).
- */
 export function clientIp(request: Request, clientAddress?: string | null): string {
   const fromRuntime = clientAddress?.trim();
   if (fromRuntime) return fromRuntime;

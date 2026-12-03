@@ -6,10 +6,6 @@ type SessionHost = {
   redirect: (path: string) => Response;
 };
 
-/**
- * Page-level gate. Middleware also checks; this still runs so a path the
- * middleware fails to recognize cannot render an admin page.
- */
 export function requireSession(astro: SessionHost): Response | null {
   if (adminConfigured() && readSession(astro.request)) return null;
   const path = normalizePath(new URL(astro.request.url).pathname);
