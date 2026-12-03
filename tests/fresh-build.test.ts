@@ -3,9 +3,9 @@ import { mkdtemp, mkdir, utimes, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { test } from "node:test";
-import { stalePage } from "../src/server/fresh-build.ts";
+import { staleSource } from "../src/server/fresh-build.ts";
 
-test("stalePage fails when dist is missing or older than a page", async () => {
+test("staleSource fails when dist is missing or older than a page", async () => {
   const root = await mkdtemp(path.join(tmpdir(), "pta-fresh-"));
   const pages = path.join(root, "pages");
   const dist = path.join(root, "dist");
@@ -19,10 +19,36 @@ test("stalePage fails when dist is missing or older than a page", async () => {
   const newer = new Date(Date.now() + 60_000);
   await utimes(built, older, older);
   await utimes(page, newer, newer);
-  assert.equal(stalePage(pages, dist), page);
+  assert.equal(staleSource([pages], dist), page);
   await utimes(page, older, older);
   await utimes(built, newer, newer);
-  assert.equal(stalePage(pages, dist), null);
-  const missing = stalePage(pages, path.join(root, "missing"));
+  assert.equal(staleSource([pages], dist), null);
+  const missing = staleSource([pages], path.join(root, "missing"));
   assert.equal(missing, page);
+});
+
+test("staleSource fails when a file under src/server is newer than dist", async () => {
+  const root = await mkdtemp(path.join(tmpdir(), "pta-fresh-server-"));
+  const src = path.join(root, "src");
+  const pages = path.join(src, "pages");
+  const server = path.join(src, "server");
+  const dist = path.join(root, "dist");
+  await mkdir(pages, { recursive: true });
+  await mkdir(server, { recursive: true });
+  await mkdir(dist);
+  const page = path.join(pages, "index.astro");
+  const serverFile = path.join(server, "data.ts");
+  const built = path.join(dist, "built.txt");
+  const config = path.join(root, "astro.config.ts");
+  await writeFile(page, "page");
+  await writeFile(serverFile, "server");
+  await writeFile(built, "built");
+  await writeFile(config, "export default {};\n");
+  const older = new Date(Date.now() - 60_000);
+  const newer = new Date(Date.now() + 60_000);
+  await utimes(built, older, older);
+  await utimes(page, older, older);
+  await utimes(config, older, older);
+  await utimes(serverFile, newer, newer);
+  assert.equal(staleSource([src, config], dist), serverFile);
 });
