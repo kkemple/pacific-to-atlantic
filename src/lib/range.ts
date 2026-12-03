@@ -1,4 +1,3 @@
-/** Inferred reserve. Not a Harley-Davidson figure. */
 export const USABLE_TANK_FRACTION = 0.8;
 
 /** Miles from a full tank, keeping the unused fraction in reserve. */

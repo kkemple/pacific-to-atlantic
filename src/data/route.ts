@@ -52,7 +52,6 @@ function work(
   };
 }
 
-/** Public route. Riding miles are OSRM road distances; see src/data/plan.ts. */
 export function createRouteSeed(): PublicTrip {
   return {
     seasonLabel: "Spring 2027",

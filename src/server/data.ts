@@ -85,7 +85,6 @@ async function saveTripState(state: TripState): Promise<void> {
   if (!ok) throw new Error("Save conflict.");
 }
 
-/** The first published mileage was 3,125, with only San Francisco → Reno filled in at 220. */
 export function upgradePublishedMiles(trip: PublicTrip): boolean {
   const untouched =
     trip.totalMiles === 3125 &&
