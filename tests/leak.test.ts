@@ -176,10 +176,9 @@ describe("private data stays off the public page", () => {
       assert.equal(held.logs.length, 0);
       assertClean(held);
 
-      const current = JSON.parse((await stores.privateStore.getText("state")) ?? "{}") as {
-        public?: unknown;
-        private?: unknown;
-      };
+      const parsed: unknown = JSON.parse((await stores.privateStore.getText("state")) ?? "{}");
+      if (!isRecord(parsed)) throw new Error("state was not an object");
+      const current = parsed;
       const smuggled = createRouteSeed();
       await stores.privateStore.setText(
         "state",
@@ -216,10 +215,8 @@ describe("private data stays off the public page", () => {
         delayAmount: "10",
         delayUnit: "hours",
       });
-      const stored = JSON.parse((await stores.privateStore.getText("state")) ?? "{}") as {
-        public?: { logs?: { photoId: string | null }[] };
-      };
-      const photoId = stored.public?.logs?.[0]?.photoId;
+      const parsed: unknown = JSON.parse((await stores.privateStore.getText("state")) ?? "{}");
+      const photoId = firstPhotoId(parsed);
       assert.ok(photoId);
       assert.equal(await stores.publicStore.getBytes(`photo/${photoId}`), null);
       assert.ok(await stores.privateStore.getBytes(`photo/${photoId}`));
@@ -280,6 +277,17 @@ describe("private data stays off the public page", () => {
     assert.deepEqual(hits, []);
   });
 });
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null;
+}
+
+function firstPhotoId(value: unknown): string | null {
+  if (!isRecord(value) || !isRecord(value.public) || !Array.isArray(value.public.logs)) return null;
+  const entry = value.public.logs[0];
+  if (!isRecord(entry) || typeof entry.photoId !== "string") return null;
+  return entry.photoId;
+}
 
 function assertClean(view: PublicView): void {
   const serialized = JSON.stringify(view);
