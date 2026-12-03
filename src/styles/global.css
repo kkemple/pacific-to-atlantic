@@ -84,7 +84,7 @@ img { max-width: 100%; height: auto; }
 
 .eyebrow {
   margin: 0 0 8px;
-  font-family: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+  font-family: "Segoe UI", "Helvetica Neue", Helvetica, Arial, sans-serif;
   font-size: 11px;
   letter-spacing: 0.16em;
   text-transform: uppercase;
@@ -146,7 +146,7 @@ h2 {
 .city-mark { fill: var(--link); }
 .work-mark { fill: var(--work); }
 .city-label {
-  font-family: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+  font-family: "Segoe UI", "Helvetica Neue", Helvetica, Arial, sans-serif;
   font-size: 13px;
   fill: var(--ink);
 }
@@ -158,7 +158,7 @@ h2 {
   gap: 10px 16px;
   margin: 12px 4px 2px;
   padding: 0;
-  font-family: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+  font-family: "Segoe UI", "Helvetica Neue", Helvetica, Arial, sans-serif;
   font-size: 11px;
   letter-spacing: 0.12em;
   text-transform: uppercase;
@@ -195,7 +195,8 @@ h2 {
 }
 
 .label, .section-meta, .miles, .status, .road-label {
-  font-family: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+  font-family: "Segoe UI", "Helvetica Neue", Helvetica, Arial, sans-serif;
+  font-variant-numeric: tabular-nums;
   letter-spacing: 0.12em;
   text-transform: uppercase;
 }
@@ -210,6 +211,7 @@ h2 {
   margin: 6px 0 4px;
   font-size: 2.75rem;
   line-height: 1.05;
+  font-variant-numeric: tabular-nums;
 }
 
 .stat-value .of { font-size: 1.4rem; color: var(--muted); }
@@ -307,7 +309,7 @@ h2 {
   color: var(--link);
   border-radius: 999px;
   padding: 2px 7px;
-  font-family: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+  font-family: "Segoe UI", "Helvetica Neue", Helvetica, Arial, sans-serif;
   font-size: 10px;
   letter-spacing: 0.08em;
   text-transform: uppercase;
@@ -371,7 +373,7 @@ legend {
 }
 .field { display: flex; flex-direction: column; gap: 6px; margin-bottom: 12px; }
 .field > span, .check span {
-  font-family: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+  font-family: "Segoe UI", "Helvetica Neue", Helvetica, Arial, sans-serif;
   font-size: 11px;
   letter-spacing: 0.12em;
   text-transform: uppercase;
