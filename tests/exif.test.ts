@@ -26,6 +26,11 @@ describe("photo metadata", () => {
     await assertServedClean(concat(baseJpeg(), secondary), "image/jpeg");
   });
 
+  test("a png iCCP chunk carrying GPS is not served", async () => {
+    const profile = concat(utf8("sRGB\0"), Uint8Array.from([0]), utf8("GPSLatitude"));
+    await assertServedClean(insertBeforeIend(minimalPng(), pngChunk("iCCP", profile)), "image/png");
+  });
+
   test("a png ancillary chunk and bytes after IEND are not served", async () => {
     const custom = pngChunk("gpSx", utf8("GPSLatitude"));
     await assertServedClean(insertBeforeIend(minimalPng(), custom), "image/png");
@@ -104,7 +109,7 @@ function assertClean(bytes: Uint8Array, type: string): void {
   assert.equal(types.at(-1), "IEND");
   assert.ok(types.includes("IDAT"));
   for (const chunkType of types) {
-    assert.ok(["IHDR", "PLTE", "IDAT", "IEND", "tRNS", "gAMA", "cHRM", "sRGB", "iCCP", "sBIT"].includes(chunkType));
+    assert.ok(["IHDR", "PLTE", "IDAT", "IEND", "tRNS", "gAMA", "cHRM", "sRGB", "sBIT"].includes(chunkType));
   }
 }
 

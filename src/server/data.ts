@@ -327,6 +327,9 @@ export async function addLog(input: {
     if (input.photo.bytes.byteLength > MAX_PHOTO_BYTES) throw new Error("Unsupported photo.");
     const stripped = stripImageMetadata(input.photo.bytes, input.photo.type);
     pending = { id: randomUUID(), type: input.photo.type, bytes: stripped };
+    // Bytes go in under an unguessable key before the trip document points at them.
+    // If the compare-and-set loses, the key is deleted and the log entry is never published.
+    await privateStore().setBytes(photoKey(pending.id), pending.bytes);
   }
   trip.logs.push({
     id: randomUUID(),
@@ -336,14 +339,10 @@ export async function addLog(input: {
     photoType: pending?.type ?? null,
     savedAt: now.toISOString(),
   });
-  await saveTripState(state);
-  if (!pending) return;
   try {
-    await privateStore().setBytes(photoKey(pending.id), pending.bytes);
+    await saveTripState(state);
   } catch (error) {
-    const fresh = await readTripState();
-    fresh.publicTrip.logs = fresh.publicTrip.logs.filter((entry) => entry.photoId !== pending.id);
-    await saveTripState(fresh);
+    if (pending) await privateStore().delete(photoKey(pending.id));
     throw error;
   }
 }

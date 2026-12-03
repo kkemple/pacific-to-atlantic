@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { beforeEach, describe, test } from "node:test";
 import { addLog, readPrivate, readPublic, saveLeg } from "../src/server/data";
-import { failNextCompareAndSet } from "../src/server/store";
+import { failNextCompareAndSet, failNextSetBytes } from "../src/server/store";
 import { withStores } from "./helpers";
 
 const PNG = Buffer.from(
@@ -59,6 +59,22 @@ describe("conditional trip save", () => {
       assert.equal(pub.legs.find((leg) => leg.id === "sf-reno")?.status, "not-started");
       assert.equal(priv.legs["sf-reno"]?.stay, "");
       assert.equal(priv.departOn, "");
+      assert.deepEqual(await stores.privateStore.listByteKeys(), []);
+    });
+  });
+
+  test("a failed byte write does not publish a log entry", async () => {
+    await withStores(async (stores) => {
+      await readPublic();
+      failNextSetBytes();
+      await assert.rejects(() =>
+        addLog({
+          legId: "sf-reno",
+          body: "The pass was clear",
+          photo: { bytes: PNG, type: "image/png" },
+        }),
+      );
+      assert.equal((await readPublic()).logs.length, 0);
       assert.deepEqual(await stores.privateStore.listByteKeys(), []);
     });
   });
