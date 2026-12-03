@@ -7,6 +7,10 @@ import { LEG_STATUSES } from "../../../lib/public-types";
 import { statusLabel } from "../../../lib/format";
 import { readPrivate, readPublic } from "../../../server/data";
 import { emptyPrivateLeg } from "../../../server/private-types";
+import { requireSession } from "../../../server/session";
+
+const denied = requireSession(Astro);
+if (denied) return denied;
 
 const id = Astro.params.id ?? "";
 const trip = await readPublic();

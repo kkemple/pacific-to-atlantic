@@ -28,15 +28,15 @@ import {
   signSession,
   sleepMs,
 } from "./auth";
-import { redirect, safeAdminPath, sameOrigin, textField, wantsDocument } from "./http";
+import { clientIp, redirect, safeAdminPath, sameOrigin, textField, wantsDocument } from "./http";
 
 const MAX_AGE_MS = 1000 * 60 * 60 * 24 * 14;
 
-export async function dispatchAdmin(action: string, request: Request): Promise<Response> {
+export async function dispatchAdmin(action: string, request: Request, clientAddress?: string | null): Promise<Response> {
   if (request.method !== "POST") return new Response("Method not allowed", { status: 405 });
   switch (action) {
     case "login":
-      return handleLogin(request);
+      return handleLogin(request, clientAddress);
     case "logout":
       return handleLogout(request);
     case "settings":
@@ -143,25 +143,26 @@ export async function dispatchAdmin(action: string, request: Request): Promise<R
   }
 }
 
-async function handleLogin(request: Request): Promise<Response> {
+async function handleLogin(request: Request, clientAddress?: string | null): Promise<Response> {
   if (!sameOrigin(request)) return text(403, "Forbidden");
   if (!adminConfigured()) {
     return wantsDocument(request) ? redirect("/admin/login?error=off") : text(403, "Admin is off");
   }
-  if (await loginBlocked(request)) {
+  const ip = clientIp(request, clientAddress);
+  if (await loginBlocked(ip)) {
     await sleepMs(2000);
     return wantsDocument(request) ? redirect("/admin/login?error=slow") : text(429, "Too many attempts");
   }
   const form = await request.formData();
   const password = textField(form, "password");
   if (!passwordMatches(password)) {
-    const delay = await noteLoginFailure(request);
+    const delay = await noteLoginFailure(ip);
     await sleepMs(delay);
     return wantsDocument(request) ? redirect("/admin/login?error=auth") : text(401, "Unauthorized");
   }
   const token = signSession(Date.now() + MAX_AGE_MS);
   if (!token) return text(403, "Admin is off");
-  await clearLoginFailures(request);
+  await clearLoginFailures(ip);
   return redirect("/admin", { "Set-Cookie": sessionCookie(token, request) });
 }
 

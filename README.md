@@ -12,7 +12,7 @@ cp .env.example .env
 npm run dev
 ```
 
-Fill in both variables in `.env` before using `/admin`. `astro dev` reads that file. The site runs at `http://localhost:4321`.
+Fill in both variables in `.env` before using `/admin`. The server loads that file into `process.env` for any key the shell did not set, so `astro dev` does not also need them exported. The site runs at `http://localhost:4321`.
 
 Production is an on-demand Astro app on Netlify (`output: "server"`, `@astrojs/netlify`). Public HTML is rendered per request. It is not baked at build time, so the optional publish delay is checked when someone loads the page.
 
@@ -39,7 +39,9 @@ Set both in the Netlify UI. Do not commit them. If either is missing, `/admin` a
 | `ADMIN_PASSWORD` | Password for `/admin`. Empty counts as unset. |
 | `SESSION_SECRET` | HMAC key for the session cookie. At least 16 characters. |
 
-A successful login sets `pta_session`: HMAC-SHA256, `HttpOnly`, `SameSite=Lax`, `Path=/`, and `Secure` on HTTPS. Posts must be same-origin. A failed login waits (300ms times the recent failure count, capped at 2 seconds). After 8 failures in 15 minutes, further attempts get `429` and the password is not checked.
+A successful login sets `pta_session`: HMAC-SHA256, `HttpOnly`, `SameSite=Lax`, `Path=/`, and `Secure` on HTTPS. Posts must be same-origin. The login counter uses the Netlify client address (`context.clientAddress` / `x-nf-client-connection-ip`) and ignores `X-Forwarded-For`. A failed login waits (300ms times the recent failure count, capped at 2 seconds). After 8 failures in 15 minutes, further attempts get `429` and the password is not checked. The counter is a compare-and-set on the blob etag when the store reports one.
+
+Admin routes are matched on a decoded, normalized path, and each admin page checks the session itself. `/admin/login` is the only admin page that renders without a session.
 
 `/admin` sends `noindex`. There is no link to it from the public page.
 
@@ -56,7 +58,9 @@ Two stores, same shape in dev and in production:
 
 Public pages call `loadPublicView()`, which reads **only** the public store, applies the delay, and returns a view object that has no private fields and no save timestamps. The template renders that object and nothing else.
 
-Photo bytes live in the private store. `GET /media/:id` checks the public log entry, and only if the delay has elapsed does it read the bytes. A missing or unreleased id is a 404. There is no list endpoint and no public JSON API.
+Photo bytes live in the private store. Uploads are JPEG or PNG. APP1–APP15 and comment segments are removed from JPEGs, and text, time, and EXIF chunks are removed from PNGs, before the bytes are stored. `GET /media/:id` checks the public log entry, and only if the delay has elapsed does it read the bytes. A missing or unreleased id is a 404. There is no list endpoint and no public JSON API.
+
+Trip JSON writes use the blob etag (`onlyIfMatch` / `onlyIfNew`) when the store returns one, so a stale edit does not silently replace a newer save. Login attempts use that same compare-and-set. When a backend does not report an etag, the write is last-write-wins.
 
 There is no GPS or live location feed.
 

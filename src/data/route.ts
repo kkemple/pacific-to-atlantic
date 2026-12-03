@@ -111,7 +111,7 @@ export function createRouteSeed(): PublicTrip {
         "Moab → Denver",
         "moab",
         "denver",
-        "US-191 to I-70, across the San Rafael Swell and up to the Eisenhower Tunnel.",
+        "US-191 north to I-70, then east through Glenwood Canyon to the Eisenhower Tunnel.",
       ),
       work(7, "denver-week", "Denver — work week", "denver", "Work week on the Front Range. The riding pauses here.", true),
       ride(8, "denver-hays", "Denver → Hays", "denver", "hays", "I-70 east across the high plains."),

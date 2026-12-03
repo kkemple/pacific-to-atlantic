@@ -1,11 +1,14 @@
-export function clientIp(request: Request): string {
+import { normalizePath } from "./path";
+
+/**
+ * Netlify's own client address only. X-Forwarded-For is not consulted; a caller can set it.
+ * `clientAddress` is Astro's view of that same Netlify address (context.clientAddress).
+ */
+export function clientIp(request: Request, clientAddress?: string | null): string {
+  const fromRuntime = clientAddress?.trim();
+  if (fromRuntime) return fromRuntime;
   const netlifyIp = request.headers.get("x-nf-client-connection-ip")?.trim();
   if (netlifyIp) return netlifyIp;
-  const forwarded = request.headers.get("x-forwarded-for");
-  if (forwarded) {
-    const first = forwarded.split(",")[0]?.trim();
-    if (first) return first;
-  }
   return "unknown";
 }
 
@@ -46,9 +49,13 @@ export function redirect(location: string, headers?: HeadersInit): Response {
 
 export function safeAdminPath(value: FormDataEntryValue | null, fallback: string): string {
   if (typeof value !== "string") return fallback;
-  if (!value.startsWith("/admin")) return fallback;
-  if (value.startsWith("//") || value.includes("\\") || value.includes("\n")) return fallback;
-  return value;
+  if (value.includes("\\") || value.includes("\n")) return fallback;
+  const queryIndex = value.indexOf("?");
+  const rawPath = queryIndex === -1 ? value : value.slice(0, queryIndex);
+  const query = queryIndex === -1 ? "" : value.slice(queryIndex);
+  const path = normalizePath(rawPath);
+  if (path !== "/admin" && !path.startsWith("/admin/")) return fallback;
+  return `${path}${query}`;
 }
 
 export function textField(form: FormData, name: string): string {

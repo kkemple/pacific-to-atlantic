@@ -4,6 +4,10 @@ export const prerender = false;
 import AdminShell from "../../components/AdminShell.astro";
 import { delayForForm } from "../../lib/publish";
 import { readPrivate, readPublic } from "../../server/data";
+import { requireSession } from "../../server/session";
+
+const denied = requireSession(Astro);
+if (denied) return denied;
 
 const trip = await readPublic();
 const priv = await readPrivate();

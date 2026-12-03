@@ -4,6 +4,10 @@ export const prerender = false;
 import AdminShell from "../../components/AdminShell.astro";
 import { isReleased } from "../../lib/publish";
 import { readPublic } from "../../server/data";
+import { requireSession } from "../../server/session";
+
+const denied = requireSession(Astro);
+if (denied) return denied;
 
 const trip = await readPublic();
 const now = new Date();
@@ -26,7 +30,7 @@ const legs = [...trip.legs].sort((a, b) => a.order - b.order);
       </label>
       <label class="field">
         <span>Photo</span>
-        <input type="file" name="photo" accept="image/jpeg,image/png,image/webp,image/gif" />
+        <input type="file" name="photo" accept="image/jpeg,image/png" />
       </label>
       <button class="primary" type="submit">Save entry</button>
     </fieldset>

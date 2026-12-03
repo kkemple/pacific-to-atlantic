@@ -5,6 +5,10 @@ import AdminShell from "../../components/AdminShell.astro";
 import { statusLabel } from "../../lib/format";
 import { displayStatus } from "../../lib/publish";
 import { readPublic } from "../../server/data";
+import { requireSession } from "../../server/session";
+
+const denied = requireSession(Astro);
+if (denied) return denied;
 
 const trip = await readPublic();
 const now = new Date();

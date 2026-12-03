@@ -189,7 +189,10 @@ describe("private data stays off the public page", () => {
 
   test("a photo is bytes from the private store, and only after the delay", async () => {
     await withStores(async (stores) => {
-      const bytes = Uint8Array.from([1, 2, 3, 4]);
+      const bytes = Buffer.from(
+        "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==",
+        "base64",
+      );
       await addLog({
         legId: "sf-reno",
         body: "The pass was clear",
@@ -214,8 +217,9 @@ describe("private data stays off the public page", () => {
 
       const later = new Date(Date.now() + 11 * 60 * 60 * 1000);
       const released = await releasedPhoto(photoId, later);
-      assert.deepEqual(released?.bytes, bytes);
-      assert.equal(released?.type, "image/png");
+      if (!released) throw new Error("missing photo");
+      assert.equal(Buffer.compare(Buffer.from(released.bytes), bytes), 0);
+      assert.equal(released.type, "image/png");
       assert.equal(await releasedPhoto("not-a-uuid", later), null);
     });
   });

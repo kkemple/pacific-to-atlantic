@@ -1,8 +1,12 @@
 import { defineMiddleware } from "astro:middleware";
+import { loadDotEnv } from "./server/env";
 import { adminGate } from "./server/gate";
+import { isAdminPath, normalizePath } from "./server/path";
+
+loadDotEnv();
 
 export const onRequest = defineMiddleware(async (context, next) => {
-  const { pathname } = new URL(context.request.url);
+  const pathname = new URL(context.request.url).pathname;
   const gated = adminGate(context.request, pathname);
   if (gated) return harden(pathname, gated);
   const response = await next();
@@ -12,7 +16,7 @@ export const onRequest = defineMiddleware(async (context, next) => {
 function harden(pathname: string, response: Response): Response {
   const headers = new Headers(response.headers);
   for (const [key, value] of securityHeaders(pathname)) headers.set(key, value);
-  if (pathname.startsWith("/admin") || pathname.startsWith("/api/")) {
+  if (isAdminPath(normalizePath(pathname))) {
     headers.set("Cache-Control", "no-store");
     headers.set("X-Robots-Tag", "noindex, nofollow");
   }
@@ -33,7 +37,7 @@ function securityHeaders(pathname: string): Headers {
     "default-src 'self'; img-src 'self'; style-src 'self'; font-src 'self'; script-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'",
   );
   headers.set("Permissions-Policy", "geolocation=(), camera=(), microphone=()");
-  if (pathname.startsWith("/admin") || pathname.startsWith("/api/")) {
+  if (isAdminPath(normalizePath(pathname))) {
     headers.set("X-Robots-Tag", "noindex, nofollow");
   }
   return headers;

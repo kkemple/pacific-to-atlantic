@@ -1,6 +1,9 @@
 import { createHash, createHmac, timingSafeEqual } from "node:crypto";
+import { loadDotEnv } from "./env";
 import { privateStore } from "./store";
-import { clientIp, isHttps } from "./http";
+import { isHttps } from "./http";
+
+loadDotEnv();
 
 const COOKIE = "pta_session";
 const MAX_AGE_SECONDS = 60 * 60 * 24 * 14;
@@ -87,21 +90,28 @@ function serializeCookie(token: string, maxAge: number, request: Request): strin
   return parts.join("; ");
 }
 
-export async function loginBlocked(request: Request, now = Date.now()): Promise<boolean> {
-  const recent = await readFailures(throttleKey(clientIp(request)), now);
+export async function loginBlocked(ip: string, now = Date.now()): Promise<boolean> {
+  const recent = await readFailures(throttleKey(ip), now);
   return recent.length >= FAILURE_LIMIT;
 }
 
-export async function noteLoginFailure(request: Request, now = Date.now()): Promise<number> {
-  const key = throttleKey(clientIp(request));
-  const recent = await readFailures(key, now);
-  recent.push(now);
-  await privateStore().setText(key, JSON.stringify({ at: recent }));
-  return Math.min(2000, 300 * recent.length);
+export async function noteLoginFailure(ip: string, now = Date.now()): Promise<number> {
+  const key = throttleKey(ip);
+  // Read-modify-write. Netlify Blobs can compare-and-set with onlyIfMatch / onlyIfNew,
+  // and a lost etag is retried. A backend that returns an empty etag cannot do that
+  // and the write is last-write-wins for this counter.
+  for (let attempt = 0; attempt < 6; attempt += 1) {
+    const record = await privateStore().getTextRecord(key);
+    const recent = failuresFrom(record?.text ?? null, now);
+    recent.push(now);
+    const ok = await privateStore().compareAndSetText(key, JSON.stringify({ at: recent }), record?.etag ?? null);
+    if (ok) return Math.min(2000, 300 * recent.length);
+  }
+  return 2000;
 }
 
-export async function clearLoginFailures(request: Request): Promise<void> {
-  await privateStore().delete(throttleKey(clientIp(request)));
+export async function clearLoginFailures(ip: string): Promise<void> {
+  await privateStore().delete(throttleKey(ip));
 }
 
 export async function sleepMs(ms: number): Promise<void> {
@@ -109,7 +119,11 @@ export async function sleepMs(ms: number): Promise<void> {
 }
 
 async function readFailures(key: string, now: number): Promise<number[]> {
-  const raw = await privateStore().getText(key);
+  const record = await privateStore().getTextRecord(key);
+  return failuresFrom(record?.text ?? null, now);
+}
+
+function failuresFrom(raw: string | null, now: number): number[] {
   if (!raw) return [];
   try {
     const parsed = JSON.parse(raw) as { at?: unknown };

@@ -1,10 +1,23 @@
+import { createHash } from "node:crypto";
 import { AsyncLocalStorage } from "node:async_hooks";
 import { mkdir, readFile, rename, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
+import { loadDotEnv } from "./env";
+
+loadDotEnv();
+
+export type TextRecord = { text: string; etag: string };
 
 export interface Kv {
   getText(key: string): Promise<string | null>;
+  getTextRecord(key: string): Promise<TextRecord | null>;
   setText(key: string, value: string): Promise<void>;
+  /**
+   * Write only when the current etag matches. `null` means the key must be absent.
+   * Returns false when the compare fails. An empty etag means the backend could
+   * not report one; the write proceeds and returns true (last write wins).
+   */
+  compareAndSetText(key: string, value: string, expectedEtag: string | null): Promise<boolean>;
   getBytes(key: string): Promise<Uint8Array | null>;
   setBytes(key: string, value: Uint8Array): Promise<void>;
   delete(key: string): Promise<void>;
@@ -61,7 +74,7 @@ const fileSingleton: { pair?: StorePair } = {};
 
 function filePair(): StorePair {
   if (!fileSingleton.pair) {
-    const root = path.join(process.cwd(), ".data");
+    const root = process.env.PTA_DATA_DIR || path.join(process.cwd(), ".data");
     fileSingleton.pair = {
       publicStore: fileKv(path.join(root, "pta-public")),
       privateStore: fileKv(path.join(root, "pta-private")),
@@ -71,14 +84,28 @@ function filePair(): StorePair {
 }
 
 function memoryKv(): Kv {
-  const text = new Map<string, string>();
+  const text = new Map<string, TextRecord>();
   const bytes = new Map<string, Uint8Array>();
+  let sequence = 0;
   return {
     async getText(key) {
-      return text.get(key) ?? null;
+      return text.get(key)?.text ?? null;
+    },
+    async getTextRecord(key) {
+      const record = text.get(key);
+      return record ? { text: record.text, etag: record.etag } : null;
     },
     async setText(key, value) {
-      text.set(key, value);
+      sequence += 1;
+      text.set(key, { text: value, etag: String(sequence) });
+    },
+    async compareAndSetText(key, value, expectedEtag) {
+      const current = text.get(key) ?? null;
+      const currentEtag = current?.etag ?? null;
+      if (currentEtag !== expectedEtag) return false;
+      sequence += 1;
+      text.set(key, { text: value, etag: String(sequence) });
+      return true;
     },
     async getBytes(key) {
       const value = bytes.get(key);
@@ -105,8 +132,13 @@ function fileKv(dir: string): Kv {
   const fileFor = (key: string) => path.join(dir, safeKey(key));
   return {
     async getText(key) {
+      const record = await this.getTextRecord(key);
+      return record?.text ?? null;
+    },
+    async getTextRecord(key) {
       try {
-        return await readFile(fileFor(key), "utf8");
+        const text = await readFile(fileFor(key), "utf8");
+        return { text, etag: hashText(text) };
       } catch (error) {
         if (isNotFound(error)) return null;
         throw error;
@@ -114,6 +146,13 @@ function fileKv(dir: string): Kv {
     },
     async setText(key, value) {
       await writeAtomic(fileFor(key), value);
+    },
+    async compareAndSetText(key, value, expectedEtag) {
+      const current = await this.getTextRecord(key);
+      const currentEtag = current?.etag ?? null;
+      if (currentEtag !== expectedEtag) return false;
+      await writeAtomic(fileFor(key), value);
+      return true;
     },
     async getBytes(key) {
       try {
@@ -143,16 +182,38 @@ function isNotFound(error: unknown): boolean {
   return typeof error === "object" && error !== null && "code" in error && error.code === "ENOENT";
 }
 
+function hashText(value: string): string {
+  return createHash("sha256").update(value).digest("hex");
+}
+
 function netlifyKv(name: string): Kv {
   return {
     async getText(key) {
+      const record = await this.getTextRecord(key);
+      return record?.text ?? null;
+    },
+    async getTextRecord(key) {
       const store = await open(name);
-      const value = await store.get(key, { consistency: "strong", type: "text" });
-      return value ?? null;
+      const result = await store.getWithMetadata(key, { consistency: "strong", type: "text" });
+      if (!result || typeof result.data !== "string") return null;
+      return { text: result.data, etag: result.etag ?? "" };
     },
     async setText(key, value) {
       const store = await open(name);
       await store.set(key, value);
+    },
+    async compareAndSetText(key, value, expectedEtag) {
+      const store = await open(name);
+      if (expectedEtag === "") {
+        await store.set(key, value);
+        return true;
+      }
+      const result = await store.set(
+        key,
+        value,
+        expectedEtag === null ? { onlyIfNew: true } : { onlyIfMatch: expectedEtag },
+      );
+      return result.modified;
     },
     async getBytes(key) {
       const store = await open(name);
