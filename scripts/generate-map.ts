@@ -40,18 +40,18 @@ const states = lower.features
   .filter((item) => item !== null);
 
 const places = [
-  { id: "san-francisco", name: "SF", lon: -122.4194, lat: 37.7749, dx: 8, dy: 16, anchor: "start" },
-  { id: "reno", name: "Reno", lon: -119.8138, lat: 39.5296, dx: 0, dy: -12, anchor: "middle" },
-  { id: "wendover", name: "Wendover", lon: -114.0376, lat: 40.7372, dx: 0, dy: -12, anchor: "middle" },
-  { id: "salt-lake-city", name: "SLC", lon: -111.891, lat: 40.7608, dx: 0, dy: 18, anchor: "middle" },
-  { id: "moab", name: "Moab", lon: -109.5498, lat: 38.5733, dx: 0, dy: 16, anchor: "middle" },
-  { id: "denver", name: "Denver", lon: -104.9903, lat: 39.7392, dx: 0, dy: -14, anchor: "middle" },
-  { id: "hays", name: "Hays", lon: -99.3268, lat: 38.8792, dx: 0, dy: 16, anchor: "middle" },
-  { id: "kansas-city", name: "KC", lon: -94.5786, lat: 39.0997, dx: 0, dy: -14, anchor: "middle" },
-  { id: "st-louis", name: "St. Louis", lon: -90.1994, lat: 38.627, dx: 0, dy: 16, anchor: "middle" },
-  { id: "louisville", name: "Louisville", lon: -85.7585, lat: 38.2527, dx: 0, dy: -14, anchor: "middle" },
-  { id: "lewisburg", name: "Lewisburg", lon: -80.4456, lat: 37.8018, dx: 0, dy: -14, anchor: "middle" },
-  { id: "virginia-beach", name: "Va. Beach", lon: -75.978, lat: 36.8529, dx: -8, dy: 16, anchor: "end" },
+  { id: "san-francisco", name: "SF", lon: -122.4194, lat: 37.7749, dx: 12, dy: 30, anchor: "start" },
+  { id: "reno", name: "Reno", lon: -119.8138, lat: 39.5296, dx: -12, dy: -24, anchor: "end" },
+  { id: "wendover", name: "Wendover", lon: -114.0376, lat: 40.7372, dx: 0, dy: -46, anchor: "middle" },
+  { id: "salt-lake-city", name: "SLC", lon: -111.891, lat: 40.7608, dx: 6, dy: -18, anchor: "start" },
+  { id: "moab", name: "Moab", lon: -109.5498, lat: 38.5733, dx: 14, dy: 30, anchor: "start" },
+  { id: "denver", name: "Denver", lon: -104.9903, lat: 39.7392, dx: 0, dy: -34, anchor: "middle" },
+  { id: "hays", name: "Hays", lon: -99.3268, lat: 38.8792, dx: 0, dy: 34, anchor: "middle" },
+  { id: "kansas-city", name: "KC", lon: -94.5786, lat: 39.0997, dx: 0, dy: -32, anchor: "middle" },
+  { id: "st-louis", name: "St. Louis", lon: -90.1994, lat: 38.627, dx: 0, dy: 36, anchor: "middle" },
+  { id: "louisville", name: "Louisville", lon: -85.7585, lat: 38.2527, dx: 0, dy: -40, anchor: "middle" },
+  { id: "lewisburg", name: "Lewisburg", lon: -80.4456, lat: 37.8018, dx: 16, dy: -40, anchor: "start" },
+  { id: "virginia-beach", name: "Va. Beach", lon: -75.978, lat: 36.8529, dx: 10, dy: 34, anchor: "start" },
 ];
 
 const cities = places.map((place) => {
