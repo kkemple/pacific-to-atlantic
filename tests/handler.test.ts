@@ -5,6 +5,8 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import { after, before, describe, test } from "node:test";
 import { createRouteSeed } from "../src/data/route";
+import { dayPlans } from "../src/lib/itinerary";
+import { viewPublic } from "../src/lib/publish";
 
 const ADMIN_PATHS = ["/%61dmin", "/admin%2Froute", "/%2e%2e/admin", "//admin", "/ADMIN", "/admin/", "/%61dmin/import"];
 const CANARIES = ["CANARY_DEALER", "CANARY_STAY", "1999-01-02"];
@@ -114,6 +116,17 @@ describe("built handler", { concurrency: false }, () => {
     assert.equal(api.headers.get("referrer-policy"), "same-origin");
   });
 
+  test("the hero nights figure counts every night in a stay", async () => {
+    delete process.env.ADMIN_PASSWORD;
+    delete process.env.SESSION_SECRET;
+    const plans = dayPlans(viewPublic(createRouteSeed(), new Date("2027-01-01T18:00:00Z")).legs);
+    const nights = plans.reduce((sum, plan) => sum + nightsInStay(plan.from, plan.through), 0);
+    assert.equal(nights, 23);
+    const response = await handler(new Request("http://127.0.0.1/"), { ip: "203.0.113.5" });
+    const body = await response.text();
+    assert.match(body, new RegExp(`Nights</span>\\s*<span class="figure-value">\\s*${nights}\\s*</span>`));
+  });
+
   test("the fuel note keeps a space between its sentences", async () => {
     delete process.env.ADMIN_PASSWORD;
     delete process.env.SESSION_SECRET;
@@ -148,6 +161,12 @@ describe("built handler", { concurrency: false }, () => {
     assert.deepEqual(rendered.sort(), routes.map((item) => item.file).sort());
   });
 });
+
+function nightsInStay(from: string, through: string): number {
+  const start = Date.parse(`${from}T00:00:00Z`);
+  const end = Date.parse(`${through}T00:00:00Z`);
+  return Math.round((end - start) / 86_400_000) + 1;
+}
 
 function discoverPublicRoutes(): { file: string; route: string }[] {
   const root = path.resolve("src/pages");
