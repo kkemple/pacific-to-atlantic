@@ -50,7 +50,7 @@ const places = [
   { id: "kansas-city", name: "KC", lon: -94.5786, lat: 39.0997, dx: 0, dy: -32, anchor: "middle" },
   { id: "st-louis", name: "St. Louis", lon: -90.1994, lat: 38.627, dx: -16, dy: 40, anchor: "middle" },
   { id: "louisville", name: "Louisville", lon: -85.7585, lat: 38.2527, dx: 18, dy: -42, anchor: "middle" },
-  { id: "lewisburg", name: "Lewisburg", lon: -80.4456, lat: 37.8018, dx: 16, dy: -40, anchor: "start" },
+  { id: "lewisburg", name: "Lewisburg", lon: -80.4456, lat: 37.8018, dx: 24, dy: -44, anchor: "start" },
   { id: "virginia-beach", name: "Va. Beach", lon: -75.978, lat: 36.8529, dx: 100, dy: 40, anchor: "end" },
 ];
 
