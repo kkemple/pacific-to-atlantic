@@ -8,7 +8,7 @@
     "build": "astro build",
     "preview": "astro preview",
     "check": "astro check",
-    "typecheck": "tsc --noEmit",
+    "typecheck": "astro sync && tsc --noEmit",
     "map": "tsx scripts/generate-map.ts",
     "pretest": "tsx scripts/check-fresh-build.ts",
     "test": "tsx --test tests/*.test.ts",

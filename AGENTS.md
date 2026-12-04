@@ -14,5 +14,5 @@ If an input was wrong, use the correct value silently. Version history carries t
 
 - CI is one job per check: `comments`, `check`, `typecheck`, `test`, `build`, and `branch-rules`.
 - The default-branch ruleset requires a pull request and those status checks with strict mode on. It has no bypass actors.
-- Typecheck is `astro check` and `tsc --noEmit` on the strictest Astro preset with `checkJs`.
+- `check` is `astro check`. `typecheck` is `astro sync` and `tsc --noEmit` on the strictest Astro preset with `checkJs`.
 - The Netlify build command is `astro check && astro build`.
