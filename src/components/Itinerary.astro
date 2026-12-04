@@ -37,7 +37,6 @@ const longDays = plans.filter((plan) => (plan.fuelStops ?? 0) > 0).length;
     }
   </ol>
   <p class="hint">
-    <a href={FUEL_PRICE_SOURCE}>EIA regular gasoline</a>, week of {formatPlanDate(FUEL_PRICE_WEEK)}.
-    {longDays} riding days need a fuel stop.
+    <a href={FUEL_PRICE_SOURCE}>EIA regular gasoline</a>, week of {formatPlanDate(FUEL_PRICE_WEEK)}. {longDays} riding days need a fuel stop.
   </p>
 </section>

@@ -17,8 +17,10 @@ const WIDTH_AT_16: Record<string, number> = {
   "Va. Beach": 72.69,
 };
 
-const ASCENT = 13;
-const DESCENT = 4;
+const ASCENT = 17;
+const DESCENT = 5;
+
+export const ROUTE_CLEARANCE = 8;
 
 export type LabelBox = {
   left: number;
@@ -48,6 +50,92 @@ export function labelBox(city: MapCity): LabelBox {
 
 export function boxesOverlap(a: LabelBox, b: LabelBox, gap: number): boolean {
   return a.left < b.right + gap && a.right + gap > b.left && a.top < b.bottom + gap && a.bottom + gap > b.top;
+}
+
+export function markerBox(city: MapCity, workWeek: boolean): LabelBox {
+  const half = workWeek ? 6 : 5;
+  return {
+    left: city.x - half,
+    right: city.x + half,
+    top: city.y - half,
+    bottom: city.y + half,
+  };
+}
+
+export function segmentClearance(box: LabelBox, x1: number, y1: number, x2: number, y2: number): number {
+  if (segmentHitsRect(x1, y1, x2, y2, box)) return 0;
+  let distance = Math.min(pointRectDistance(x1, y1, box), pointRectDistance(x2, y2, box));
+  const corners: [number, number][] = [
+    [box.left, box.top],
+    [box.right, box.top],
+    [box.right, box.bottom],
+    [box.left, box.bottom],
+  ];
+  for (const [x, y] of corners) distance = Math.min(distance, pointSegmentDistance(x, y, x1, y1, x2, y2));
+  return distance;
+}
+
+export function nearestMarker(box: LabelBox, cities: MapCity[]): MapCity | null {
+  let best: MapCity | null = null;
+  let bestDistance = Infinity;
+  for (const city of cities) {
+    const distance = pointRectDistance(city.x, city.y, box);
+    if (distance < bestDistance) {
+      best = city;
+      bestDistance = distance;
+    }
+  }
+  return best;
+}
+
+function pointRectDistance(x: number, y: number, box: LabelBox): number {
+  const dx = Math.max(box.left - x, 0, x - box.right);
+  const dy = Math.max(box.top - y, 0, y - box.bottom);
+  return Math.hypot(dx, dy);
+}
+
+function pointSegmentDistance(px: number, py: number, x1: number, y1: number, x2: number, y2: number): number {
+  const dx = x2 - x1;
+  const dy = y2 - y1;
+  const length = dx * dx + dy * dy;
+  if (length === 0) return Math.hypot(px - x1, py - y1);
+  const t = Math.max(0, Math.min(1, ((px - x1) * dx + (py - y1) * dy) / length));
+  return Math.hypot(px - (x1 + t * dx), py - (y1 + t * dy));
+}
+
+function segmentHitsRect(x1: number, y1: number, x2: number, y2: number, box: LabelBox): boolean {
+  if (pointInside(x1, y1, box) || pointInside(x2, y2, box)) return true;
+  const edges: [number, number, number, number][] = [
+    [box.left, box.top, box.right, box.top],
+    [box.right, box.top, box.right, box.bottom],
+    [box.right, box.bottom, box.left, box.bottom],
+    [box.left, box.bottom, box.left, box.top],
+  ];
+  return edges.some(([ax, ay, bx, by]) => segmentsCross(x1, y1, x2, y2, ax, ay, bx, by));
+}
+
+function pointInside(x: number, y: number, box: LabelBox): boolean {
+  return x >= box.left && x <= box.right && y >= box.top && y <= box.bottom;
+}
+
+function segmentsCross(ax: number, ay: number, bx: number, by: number, cx: number, cy: number, dx: number, dy: number): boolean {
+  const abx = bx - ax;
+  const aby = by - ay;
+  const acx = cx - ax;
+  const acy = cy - ay;
+  const adx = dx - ax;
+  const ady = dy - ay;
+  const cdx = dx - cx;
+  const cdy = dy - cy;
+  const cax = ax - cx;
+  const cay = ay - cy;
+  const cbx = bx - cx;
+  const cby = by - cy;
+  const abSide = abx * acy - aby * acx;
+  const abOther = abx * ady - aby * adx;
+  const cdSide = cdx * cay - cdy * cax;
+  const cdOther = cdx * cby - cdy * cbx;
+  return abSide * abOther < 0 && cdSide * cdOther < 0;
 }
 
 export function leaderLine(city: MapCity): { x1: number; y1: number; x2: number; y2: number } | null {
