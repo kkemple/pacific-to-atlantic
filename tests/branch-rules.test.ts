@@ -7,7 +7,7 @@ import { checkRules, evaluate, parseCiJobs } from "../scripts/check-branch-rules
 
 const root = dirname(fileURLToPath(import.meta.url));
 const fixtures = join(root, "fixtures/branch-rules");
-const jobs = ["comments", "typecheck", "test", "build", "branch-rules"];
+const jobs = ["comments", "check", "typecheck", "test", "build", "branch-rules"];
 
 test("branch rule decisions", () => {
   const names = readdirSync(fixtures).filter((name) => name.endsWith(".json")).sort();
