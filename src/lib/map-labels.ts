@@ -1,6 +1,6 @@
 import type { MapCity } from "../data/us-map";
 
-export const LABEL_FONT = 16;
+export const LABEL_FONT = 21;
 
 const WIDTH_AT_16: Record<string, number> = {
   SF: 17.09,
@@ -17,8 +17,8 @@ const WIDTH_AT_16: Record<string, number> = {
   "Va. Beach": 72.69,
 };
 
-const ASCENT = 17;
-const DESCENT = 5;
+const ASCENT_AT_16 = 17;
+const DESCENT_AT_16 = 5;
 
 export const ROUTE_CLEARANCE = 8;
 
@@ -43,8 +43,8 @@ export function labelBox(city: MapCity): LabelBox {
   return {
     left,
     right: left + width,
-    top: baseline - ASCENT,
-    bottom: baseline + DESCENT,
+    top: baseline - ASCENT_AT_16 * (LABEL_FONT / 16),
+    bottom: baseline + DESCENT_AT_16 * (LABEL_FONT / 16),
   };
 }
 
@@ -75,11 +75,11 @@ export function segmentClearance(box: LabelBox, x1: number, y1: number, x2: numb
   return distance;
 }
 
-export function nearestMarker(box: LabelBox, cities: MapCity[]): MapCity | null {
+export function closestCity(x: number, y: number, cities: MapCity[]): MapCity | null {
   let best: MapCity | null = null;
   let bestDistance = Infinity;
   for (const city of cities) {
-    const distance = pointRectDistance(city.x, city.y, box);
+    const distance = Math.hypot(city.x - x, city.y - y);
     if (distance < bestDistance) {
       best = city;
       bestDistance = distance;

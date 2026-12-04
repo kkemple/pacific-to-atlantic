@@ -38,18 +38,18 @@ export const mapCities: MapCity[] = [
     "name": "Wendover",
     "x": 146.8,
     "y": 150.8,
-    "dx": 0,
-    "dy": -46,
-    "anchor": "middle"
+    "dx": -8,
+    "dy": -56,
+    "anchor": "end"
   },
   {
     "id": "salt-lake-city",
     "name": "SLC",
     "x": 168,
     "y": 154.3,
-    "dx": 6,
-    "dy": -18,
-    "anchor": "start"
+    "dx": 0,
+    "dy": -24,
+    "anchor": "middle"
   },
   {
     "id": "moab",
@@ -92,8 +92,8 @@ export const mapCities: MapCity[] = [
     "name": "St. Louis",
     "x": 385.7,
     "y": 194.4,
-    "dx": 0,
-    "dy": 36,
+    "dx": -16,
+    "dy": 40,
     "anchor": "middle"
   },
   {
@@ -101,8 +101,8 @@ export const mapCities: MapCity[] = [
     "name": "Louisville",
     "x": 431.7,
     "y": 195.5,
-    "dx": 0,
-    "dy": -40,
+    "dx": 18,
+    "dy": -42,
     "anchor": "middle"
   },
   {
@@ -119,8 +119,8 @@ export const mapCities: MapCity[] = [
     "name": "Va. Beach",
     "x": 535.5,
     "y": 197.9,
-    "dx": 10,
-    "dy": 34,
-    "anchor": "start"
+    "dx": 100,
+    "dy": 40,
+    "anchor": "end"
   }
 ];

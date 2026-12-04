@@ -371,7 +371,7 @@ h2 {
 .leader { stroke: var(--map-line); stroke-width: 1; }
 
 .city-label {
-  font-size: 16px;
+  font-size: 21px;
   fill: var(--ink);
 }
 
@@ -402,21 +402,11 @@ h2 {
 }
 .swatch.work { width: 10px; height: 10px; border-radius: 2px; background: var(--work); }
 
-.section-meta, .miles {
+.miles {
   font-variant-numeric: tabular-nums;
   letter-spacing: 0.12em;
   text-transform: uppercase;
 }
-
-.section-head {
-  display: flex;
-  justify-content: space-between;
-  align-items: baseline;
-  gap: 12px;
-  margin: 32px 0 14px;
-}
-
-.section-meta { margin: 0; font-size: 11px; color: var(--muted); text-align: right; }
 
 .legs { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 12px; }
 
@@ -529,7 +519,7 @@ textarea { min-height: 96px; resize: vertical; }
 .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .check { display: flex; align-items: center; gap: 8px; margin: 8px 0 12px; }
 .check input { width: 20px; height: 20px; }
-button, .button {
+button {
   font: inherit;
   cursor: pointer;
 }
@@ -577,6 +567,4 @@ button, .button {
 
 @media (max-width: 520px) {
   h1 { font-size: 1.85rem; }
-  .section-head { align-items: flex-start; flex-direction: column; }
-  .section-meta { text-align: left; }
 }

@@ -9,7 +9,7 @@ import {
   boxesOverlap,
   labelBox,
   markerBox,
-  nearestMarker,
+  closestCity,
   segmentClearance,
 } from "../src/lib/map-labels";
 import { viewPublic } from "../src/lib/publish";
@@ -36,8 +36,8 @@ test("map labels stay clear of each other, the markers, and the route", () => {
         `${city.name} overlaps the ${mark.name} marker`,
       );
     }
-    const nearest = nearestMarker(box, mapCities);
-    assert.equal(nearest?.id, city.id, `${city.name} is closer to ${nearest?.name ?? "nothing"}`);
+    const anchor = closestCity(city.x + city.dx, city.y + city.dy, mapCities);
+    assert.equal(anchor?.id, city.id, `${city.name} is anchored closer to ${anchor?.name ?? "nothing"}`);
     assert.ok(box.left > 0 && box.right < 640 && box.top > 0 && box.bottom < 400, city.name);
   }
   for (const segment of view.segments) {
@@ -57,7 +57,11 @@ test("map labels stay clear of each other, the markers, and the route", () => {
 
 test("city labels are drawn at the measured size", () => {
   const css = readFileSync("src/styles/global.css", "utf8");
-  assert.equal(LABEL_FONT, 16);
-  assert.match(css, /\.city-label \{[^}]*font-size: 16px;/);
-  assert.match(css, /position: sticky;/);
+  assert.equal(LABEL_FONT, 21);
+  assert.match(css, /\.city-label \{[^}]*font-size: 21px;/);
+});
+
+test("the map column sticks while the days scroll", () => {
+  const css = readFileSync("src/styles/global.css", "utf8");
+  assert.match(css, /\.map-panel \{[^}]*position: sticky;/);
 });
