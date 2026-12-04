@@ -1,5 +1,6 @@
 ---
 import { mapCities, mapSize, statePaths } from "../data/us-map";
+import { leaderLine } from "../lib/map-labels";
 import type { RouteSegment } from "../lib/public-types";
 
 interface Props {
@@ -41,6 +42,13 @@ const cityById = new Map(mapCities.map((city) => [city.id, city]));
           <circle class="city-mark" cx={city.x} cy={city.y} r="5" />
         ),
       )
+    }
+    {
+      mapCities.map((city) => {
+        const leader = leaderLine(city);
+        if (!leader) return null;
+        return <line class="leader" x1={leader.x1} y1={leader.y1} x2={leader.x2} y2={leader.y2} />;
+      })
     }
     {
       mapCities.map((city) => (

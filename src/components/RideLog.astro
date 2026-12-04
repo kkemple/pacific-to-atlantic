@@ -9,13 +9,10 @@ const { logs } = Astro.props;
 ---
 
 <section id="log">
-  <div class="section-head">
-    <h2>Ride log</h2>
-    <p class="section-meta">Notes and photos</p>
-  </div>
+  <h2>Ride log</h2>
   {
     logs.length === 0 ? (
-      <p class="empty">Nothing published yet.</p>
+      <p class="empty-log">Nothing published yet.</p>
     ) : (
       <ol class="log-list">
         {logs.map((entry) => (

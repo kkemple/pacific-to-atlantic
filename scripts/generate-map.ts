@@ -1,4 +1,5 @@
 import { readFileSync, writeFileSync } from "node:fs";
+import { pathToFileURL } from "node:url";
 import { feature } from "topojson-client";
 import { geoAlbers, geoPath } from "d3-geo";
 import type { FeatureCollection } from "geojson";
@@ -39,18 +40,18 @@ const states = lower.features
   .filter((item) => item !== null);
 
 const places = [
-  { id: "san-francisco", name: "SF", lon: -122.4194, lat: 37.7749, dx: 8, dy: 16, anchor: "start" },
-  { id: "reno", name: "Reno", lon: -119.8138, lat: 39.5296, dx: 0, dy: -12, anchor: "middle" },
-  { id: "wendover", name: "Wendover", lon: -114.0376, lat: 40.7372, dx: 0, dy: -12, anchor: "middle" },
-  { id: "salt-lake-city", name: "SLC", lon: -111.891, lat: 40.7608, dx: 0, dy: 18, anchor: "middle" },
-  { id: "moab", name: "Moab", lon: -109.5498, lat: 38.5733, dx: 0, dy: 16, anchor: "middle" },
-  { id: "denver", name: "Denver", lon: -104.9903, lat: 39.7392, dx: 0, dy: -14, anchor: "middle" },
-  { id: "hays", name: "Hays", lon: -99.3268, lat: 38.8792, dx: 0, dy: 16, anchor: "middle" },
-  { id: "kansas-city", name: "KC", lon: -94.5786, lat: 39.0997, dx: 0, dy: -14, anchor: "middle" },
-  { id: "st-louis", name: "St. Louis", lon: -90.1994, lat: 38.627, dx: 0, dy: 16, anchor: "middle" },
-  { id: "louisville", name: "Louisville", lon: -85.7585, lat: 38.2527, dx: 0, dy: -14, anchor: "middle" },
-  { id: "lewisburg", name: "Lewisburg", lon: -80.4456, lat: 37.8018, dx: 0, dy: -14, anchor: "middle" },
-  { id: "virginia-beach", name: "Va. Beach", lon: -75.978, lat: 36.8529, dx: -8, dy: 16, anchor: "end" },
+  { id: "san-francisco", name: "SF", lon: -122.4194, lat: 37.7749, dx: 12, dy: 30, anchor: "start" },
+  { id: "reno", name: "Reno", lon: -119.8138, lat: 39.5296, dx: -12, dy: -24, anchor: "end" },
+  { id: "wendover", name: "Wendover", lon: -114.0376, lat: 40.7372, dx: -8, dy: -56, anchor: "end" },
+  { id: "salt-lake-city", name: "SLC", lon: -111.891, lat: 40.7608, dx: 0, dy: -24, anchor: "middle" },
+  { id: "moab", name: "Moab", lon: -109.5498, lat: 38.5733, dx: 14, dy: 30, anchor: "start" },
+  { id: "denver", name: "Denver", lon: -104.9903, lat: 39.7392, dx: 0, dy: -34, anchor: "middle" },
+  { id: "hays", name: "Hays", lon: -99.3268, lat: 38.8792, dx: 0, dy: 34, anchor: "middle" },
+  { id: "kansas-city", name: "KC", lon: -94.5786, lat: 39.0997, dx: 0, dy: -32, anchor: "middle" },
+  { id: "st-louis", name: "St. Louis", lon: -90.1994, lat: 38.627, dx: -16, dy: 40, anchor: "middle" },
+  { id: "louisville", name: "Louisville", lon: -85.7585, lat: 38.2527, dx: 18, dy: -42, anchor: "middle" },
+  { id: "lewisburg", name: "Lewisburg", lon: -80.4456, lat: 37.8018, dx: 24, dy: -44, anchor: "start" },
+  { id: "virginia-beach", name: "Va. Beach", lon: -75.978, lat: 36.8529, dx: 100, dy: 40, anchor: "end" },
 ];
 
 const cities = places.map((place) => {
@@ -101,10 +102,16 @@ export const statePaths: { id: string; d: string }[] = ${JSON.stringify(states)}
 export const mapCities: MapCity[] = ${JSON.stringify(cities, null, 2)};
 `;
 
-writeFileSync(new URL("../src/data/us-map.ts", import.meta.url), body);
-console.log(`Wrote ${states.length} states and ${cities.length} cities.`);
-for (const city of cities) {
-  console.log(`${city.id}\t${city.x}\t${city.y}`);
+export function renderMapModule(): string {
+  return body;
+}
+
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+  writeFileSync(new URL("../src/data/us-map.ts", import.meta.url), body);
+  console.log(`Wrote ${states.length} states and ${cities.length} cities.`);
+  for (const city of cities) {
+    console.log(`${city.id}\t${city.x}\t${city.y}`);
+  }
 }
 
 function isStatesTopology(value: unknown): value is Topology<{ states: GeometryCollection }> {

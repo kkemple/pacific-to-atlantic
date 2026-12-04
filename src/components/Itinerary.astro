@@ -1,63 +1,42 @@
 ---
-import { anchors, bike, formatNightSpan, formatPlanDate, fuelForRide, FUEL_PRICE_SOURCE, FUEL_PRICE_WEEK, nights } from "../data/plan";
-import { formatMiles } from "../lib/format";
-import { formatCents } from "../lib/range";
+import { FUEL_PRICE_SOURCE, FUEL_PRICE_WEEK, formatPlanDate } from "../data/plan";
+import type { DayPlan } from "../lib/itinerary";
 
-const fuelLines = nights.flatMap((night) => {
-  if (!night.rideId) return [];
-  const fuel = fuelForRide(night.rideId);
-  return fuel ? [fuel] : [];
-});
+interface Props {
+  plans: DayPlan[];
+}
+
+const { plans } = Astro.props;
+const longDays = plans.filter((plan) => (plan.fuelStops ?? 0) > 0).length;
 ---
 
-<section id="itinerary" class="itinerary">
-  <div class="section-head">
-    <h2>Dates</h2>
-  </div>
-  <ul class="anchors">
-    <li>Bike ships {formatPlanDate(anchors.ship)}</li>
-    <li>Fly to SFO {formatPlanDate(anchors.flySfo)}</li>
-    <li>Depart San Francisco {formatPlanDate(anchors.departSanFrancisco)}</li>
-    <li>Home {formatPlanDate(anchors.home)}</li>
-  </ul>
-  <article class="leg-card bike">
-    <h3>{bike.year} {bike.name}</h3>
-    <p>
-      {bike.engine}, {bike.displacementCuIn} cu in, {bike.horsepower}, {bike.torque}. {bike.weightLb} lb {bike.weightNote.toLowerCase()}.
-      Tank {bike.tankGallons} gal. {bike.mpg} mpg.
-    </p>
-    <p>Safe range {bike.safeRangeMiles} miles.</p>
-    <p><a href={bike.sourceUrl}>Harley-Davidson</a></p>
-  </article>
-  <ol class="nights">
+<section id="itinerary">
+  <h2>Itinerary</h2>
+  <ol class="days">
     {
-      nights.map((night) => {
-        const fuel = night.rideId ? fuelForRide(night.rideId) : null;
-        return (
-          <li class="night">
-            <article class="leg-card">
-              <h3>{night.town}</h3>
-              <p class="miles">{formatNightSpan(night.from, night.through)}</p>
-              <p>
-                <a href={night.url}>{night.hotel}</a>
-              </p>
-              {night.parking && <p class="road">{night.parking}</p>}
-              {fuel && (
-                <p class="road">
-                  {formatMiles(fuel.miles)} mi · {fuel.gallons.toFixed(1)} gal · {formatCents(fuel.costCents)} at the {fuel.region} regular average
-                  {fuel.overRange
-                    ? ` · ${fuel.stops} fuel ${fuel.stops === 1 ? "stop" : "stops"} (longer than the ${bike.safeRangeMiles}-mile safe range)`
-                    : " · inside the safe range"}
-                </p>
-              )}
-            </article>
-          </li>
-        );
-      })
+      plans.map((plan) => (
+        <li class:list={["day", { "work-week": plan.workWeek }]}>
+          <p class="day-date">
+            <span>{plan.dateStart}</span>
+            {plan.dateEnd && <span>{plan.dateEnd}</span>}
+          </p>
+          <div class="day-place">
+            {plan.workWeek && <p class="band">Work week</p>}
+            <h3>{plan.workWeek ? plan.town : plan.route}</h3>
+            <p class="day-stay">
+              <a href={plan.hotelUrl}>{plan.hotel}</a>
+              {plan.parking && <span> {plan.parking}</span>}
+            </p>
+          </div>
+          <p class="day-miles">{plan.milesLabel}</p>
+          <p class="day-fuel">{plan.fuelLabel}</p>
+          {plan.statusText && <p class:list={["chip", plan.status]}>{plan.statusText}</p>}
+          {plan.note && <p class="day-note">{plan.note}</p>}
+        </li>
+      ))
     }
   </ol>
   <p class="hint">
-    <a href={FUEL_PRICE_SOURCE}>EIA regular gasoline</a>, week of {formatPlanDate(FUEL_PRICE_WEEK)}.
-    {fuelLines.filter((line) => line.overRange).length} riding days are longer than the {bike.safeRangeMiles}-mile safe range.
+    <a href={FUEL_PRICE_SOURCE}>EIA regular gasoline</a>, week of {formatPlanDate(FUEL_PRICE_WEEK)}. {longDays} riding days need a fuel stop.
   </p>
 </section>
