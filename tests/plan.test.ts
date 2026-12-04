@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import { anchors, bike, fuelForRide, nights, PLANNED_TOTAL_MILES, RIDE_MILES } from "../src/data/plan";
 import { createRouteSeed } from "../src/data/route";
@@ -9,7 +10,7 @@ import {
   legExceedsSafeRange,
   safeRangeMiles,
 } from "../src/lib/range";
-import { upgradePublishedMiles } from "../src/server/data";
+import { upgradePickupTitle, upgradePublishedMiles } from "../src/server/data";
 
 test("safe range is 80 percent of 5 gal at 47 mpg", () => {
   assert.equal(safeRangeMiles(5, 47), 188);
@@ -44,14 +45,25 @@ test("fuel stops flag every riding day past the safe range", () => {
   assert.equal(PLANNED_TOTAL_MILES, 3116);
 });
 
-test("published dates and hotels cover every night from the fly-in through home", () => {
+test("trip milestones are Ship, Depart, and Home", () => {
+  const page = readFileSync(new URL("../src/pages/index.astro", import.meta.url), "utf8");
+  const start = page.indexOf('<ul class="key-dates">');
+  const end = page.indexOf("</ul>", start);
+  const list = page.slice(start, end);
+  const labels = [...list.matchAll(/<span>([^<]*)<\/span>/g)].map((match) => match[1]);
+  assert.deepEqual(labels, ["Ship", "Depart", "Home"]);
+});
+
+test("published dates and hotels cover every night from pickup through home", () => {
   assert.deepEqual(anchors, {
     ship: "2027-05-17",
-    flySfo: "2027-06-05",
     departSanFrancisco: "2027-06-06",
     home: "2027-06-27",
   });
-  let cursor: string = anchors.flySfo;
+  const first = nights[0];
+  if (!first) throw new Error("missing first night");
+  assert.equal(first.from, "2027-06-05");
+  let cursor: string = first.from;
   for (const night of nights) {
     assert.equal(night.from, cursor);
     assert.ok(night.hotel.length > 0);
@@ -66,6 +78,19 @@ test("published dates and hotels cover every night from the fly-in through home"
     nights.flatMap((night) => (night.rideId ? [night.rideId] : [])),
     RIDE_MILES.map((leg) => leg.id),
   );
+});
+
+test("a stored pickup title picks up the seed title", () => {
+  const seeded = createRouteSeed().legs.find((leg) => leg.id === "sf-pickup");
+  assert.equal(seeded?.title, "San Francisco — pick up bike");
+  const trip = createRouteSeed();
+  const pickup = trip.legs.find((leg) => leg.id === "sf-pickup");
+  if (!pickup) throw new Error("missing pickup");
+  pickup.title = "San Francisco — fly in, pick up bike";
+  assert.equal(upgradePickupTitle(trip), true);
+  assert.equal(pickup.title, seeded?.title);
+  assert.equal(upgradePickupTitle(trip), false);
+  assert.equal(upgradePickupTitle(createRouteSeed()), false);
 });
 
 test("an untouched 3125-mile seed picks up the road miles", () => {

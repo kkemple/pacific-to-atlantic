@@ -67,7 +67,7 @@ export function createRouteSeed(): PublicTrip {
       work(
         1,
         "sf-pickup",
-        "San Francisco — fly in, pick up bike",
+        "San Francisco — pick up bike",
         "san-francisco",
         "Shakedown before the first miles: check straps and tire pressures.",
         false,
