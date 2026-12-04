@@ -1,22 +1,66 @@
 :root {
-  --bg: #f3f1ec;
-  --card: #ffffff;
-  --ink: #161616;
-  --muted: #6f6b64;
-  --line: #e4dfd6;
-  --soft: #f7f6f3;
-  --ridden: #1f7a45;
-  --booked: #1e3a5f;
-  --planned: #c46b1a;
-  --not-started: #5c584f;
-  --work: #141414;
-  --track: #e6e2da;
-  --bar: #e09a3e;
+  color-scheme: dark;
+  --asphalt: #1a1714;
+  --sand: #fff6e4;
+  --dust: #c9b8a4;
+  --sunset: #e8893a;
+  --cactus: #6fbf8a;
+  --steel: #8fb4c9;
+  --bg: var(--asphalt);
+  --card: #28231e;
+  --ink: #f4f6f8;
+  --muted: var(--dust);
+  --line: #9c8874;
+  --soft: #342c26;
+  --link: var(--sunset);
+  --ridden: var(--cactus);
+  --booked: var(--steel);
+  --planned: var(--sunset);
+  --not-started: var(--dust);
+  --work: var(--sunset);
+  --track: #3e342c;
+  --bar: var(--sunset);
+  --focus: var(--sunset);
+  --on-accent: var(--asphalt);
+  --button-bg: var(--sunset);
+  --button-ink: var(--asphalt);
+  --map-fill: #2a241f;
+  --map-line: #4a3e34;
+  --error-bg: #3a221c;
+  --error-ink: #f6d2c4;
   color: var(--ink);
   background: var(--bg);
-  font-family: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif;
+  font-family: "Segoe UI", "Helvetica Neue", Helvetica, Arial, sans-serif;
   font-size: 17px;
   line-height: 1.45;
+}
+
+@media (prefers-color-scheme: light) {
+  :root {
+    color-scheme: light;
+    --bg: var(--sand);
+    --card: #fff8f1;
+    --ink: var(--asphalt);
+    --muted: #5c4636;
+    --line: #8a6a4e;
+    --soft: #ebd6be;
+    --link: #8e3c10;
+    --ridden: #1b6b3c;
+    --booked: #3e4f5c;
+    --planned: #8e3c10;
+    --not-started: #5c4636;
+    --work: var(--asphalt);
+    --track: #e4cdb4;
+    --bar: #8e3c10;
+    --focus: #8e3c10;
+    --on-accent: #f4f6f8;
+    --button-bg: var(--asphalt);
+    --button-ink: #f4f6f8;
+    --map-fill: #e7d3b8;
+    --map-line: #c4a88a;
+    --error-bg: #f6e0d6;
+    --error-ink: #8e3c10;
+  }
 }
 
 * { box-sizing: border-box; }
@@ -28,62 +72,68 @@ body {
   color: var(--ink);
 }
 
-a { color: inherit; }
+a { color: var(--link); }
 
 img { max-width: 100%; height: auto; }
 
 .wrap {
   width: min(680px, 100%);
   margin: 0 auto;
-  padding: 28px 18px 72px;
+  padding: 32px 18px 64px;
 }
 
 .eyebrow {
   margin: 0 0 8px;
-  font-family: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
   font-size: 11px;
   letter-spacing: 0.16em;
   text-transform: uppercase;
   color: var(--muted);
 }
 
-h1, h2, .stat-value, .marker.num {
-  font-family: "Barlow Condensed", "Arial Narrow", sans-serif;
+h1, h2, .stat-value, .marker.num, legend, .readout strong {
   font-weight: 700;
   letter-spacing: -0.03em;
 }
 
 h1 {
   margin: 0;
-  font-size: clamp(56px, 18vw, 84px);
-  line-height: 0.84;
-  text-transform: uppercase;
+  font-size: clamp(2.5rem, 7vw, 3.75rem);
+  line-height: 1.05;
+}
+
+h1::after {
+  content: "";
+  display: inline-block;
+  width: 0.28em;
+  height: 0.28em;
+  margin-left: 0.22em;
+  background: var(--link);
+  transform: rotate(45deg) translateY(-0.08em);
 }
 
 h2 {
   margin: 0;
-  font-size: 44px;
-  line-height: 0.9;
-  text-transform: uppercase;
+  font-size: 2rem;
+  line-height: 1.15;
 }
 
 .dek {
   margin: 14px 0 0;
   max-width: 38rem;
-  color: #3c3a36;
+  color: var(--muted);
 }
 
 .panel {
   margin-top: 22px;
   background: var(--card);
   border: 1px solid var(--line);
-  border-radius: 18px;
+  border-radius: 6px;
   padding: 12px;
 }
 
 .map-panel svg { display: block; width: 100%; height: auto; }
 
-.state { fill: #f6f4ef; stroke: #ddd8ce; stroke-width: 0.8; }
+.state { fill: var(--map-fill); stroke: var(--map-line); stroke-width: 0.8; }
 
 .route-line { fill: none; stroke-width: 3.2; stroke-linecap: round; }
 .route-line.ridden { stroke: var(--ridden); }
@@ -91,12 +141,11 @@ h2 {
 .route-line.planned { stroke: var(--planned); }
 .route-line.not-started { stroke: var(--not-started); }
 
-.city-mark { fill: var(--work); }
+.city-mark { fill: var(--link); }
 .work-mark { fill: var(--work); }
 .city-label {
-  font-family: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
   font-size: 13px;
-  fill: #3f3c38;
+  fill: var(--ink);
 }
 
 .legend {
@@ -106,7 +155,6 @@ h2 {
   gap: 10px 16px;
   margin: 12px 4px 2px;
   padding: 0;
-  font-family: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
   font-size: 11px;
   letter-spacing: 0.12em;
   text-transform: uppercase;
@@ -137,13 +185,13 @@ h2 {
 .stat {
   background: var(--card);
   border: 1px solid var(--line);
-  border-radius: 16px;
+  border-radius: 6px;
   padding: 14px 14px 12px;
   min-height: 132px;
 }
 
 .label, .section-meta, .miles, .status, .road-label {
-  font-family: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+  font-variant-numeric: tabular-nums;
   letter-spacing: 0.12em;
   text-transform: uppercase;
 }
@@ -156,13 +204,14 @@ h2 {
 
 .stat-value {
   margin: 6px 0 4px;
-  font-size: 56px;
-  line-height: 0.88;
+  font-size: 2.75rem;
+  line-height: 1.05;
+  font-variant-numeric: tabular-nums;
 }
 
-.stat-value .of { font-size: 28px; color: #8a857c; }
+.stat-value .of { font-size: 1.4rem; color: var(--muted); }
 
-.stat-text { font-size: 34px; line-height: 0.95; text-transform: none; letter-spacing: -0.02em; }
+.stat-text { font-size: 1.7rem; line-height: 1.1; }
 
 .sub {
   margin: 0;
@@ -178,9 +227,9 @@ h2 {
   overflow: hidden;
 }
 
-.track > span { display: block; height: 100%; background: #cfcabe; }
+.track > span { display: block; height: 100%; background: var(--muted); }
 .track.planning > span { background: var(--bar); }
-.track.booked > span { background: var(--booked); }
+.track.booked > span { background: var(--link); }
 
 .section-head {
   display: flex;
@@ -203,7 +252,9 @@ h2 {
   left: 15px;
   top: 0;
   bottom: -12px;
-  border-left: 2px dashed #d4cfc5;
+  width: 2px;
+  background: repeating-linear-gradient(to bottom, var(--link) 0 8px, transparent 8px 14px);
+  animation: centerline 0.9s linear infinite;
 }
 .leg:first-child .rail::before { top: 18px; }
 .leg:last-child .rail::before { bottom: auto; height: 18px; }
@@ -217,11 +268,10 @@ h2 {
   place-items: center;
 }
 .marker.num {
-  background: var(--booked);
-  color: white;
+  background: var(--link);
+  color: var(--on-accent);
   border-radius: 50%;
   font-size: 16px;
-  letter-spacing: 0;
 }
 .marker.sq {
   width: 18px;
@@ -232,17 +282,16 @@ h2 {
 }
 
 .leg-card {
-  background: #f4f6f8;
-  border-radius: 16px;
+  background: var(--soft);
+  border-radius: 6px;
   padding: 14px 14px 12px;
 }
 
 .leg-card h3 {
   margin: 0 0 6px;
-  font-family: "Avenir Next", "Segoe UI", sans-serif;
-  font-size: 22px;
-  line-height: 1.05;
-  letter-spacing: -0.02em;
+  font-size: 1.25rem;
+  line-height: 1.15;
+  font-weight: 400;
 }
 
 .leg-meta { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 10px; }
@@ -250,11 +299,10 @@ h2 {
 .miles { margin: 0; font-size: 12px; color: var(--muted); }
 
 .badge {
-  border: 1px solid var(--work);
-  color: var(--work);
+  border: 1px solid var(--link);
+  color: var(--link);
   border-radius: 999px;
   padding: 2px 7px;
-  font-family: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
   font-size: 10px;
   letter-spacing: 0.08em;
   text-transform: uppercase;
@@ -265,9 +313,9 @@ h2 {
   align-items: center;
   gap: 8px;
   margin: 0;
-  border: 1px solid #e3ded4;
-  background: white;
-  border-radius: 10px;
+  border: 1px solid var(--line);
+  background: var(--card);
+  border-radius: 4px;
   padding: 8px 10px;
   font-size: 12px;
 }
@@ -279,47 +327,45 @@ h2 {
 .dot { width: 8px; height: 8px; border-radius: 50%; background: currentColor; }
 .status.not-started .dot { background: transparent; box-shadow: inset 0 0 0 1.5px currentColor; }
 
-.road { margin: 10px 0 0; color: #3f3c37; font-size: 15px; }
+.road { margin: 10px 0 0; color: var(--ink); font-size: 15px; }
 
 .readout p { margin: 6px 0; }
-.readout strong { font-family: "Barlow Condensed", "Arial Narrow", sans-serif; font-size: 28px; letter-spacing: -0.03em; font-weight: 700; }
+.readout strong { font-size: 1.75rem; line-height: 1.1; font-weight: 400; }
 
 .log-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 12px; }
-.log-card { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 14px; }
-.log-card h3 { margin: 0 0 8px; font-size: 20px; font-family: "Avenir Next", "Segoe UI", sans-serif; }
-.log-card img { border-radius: 12px; margin-bottom: 8px; display: block; }
+.log-card { background: var(--card); border: 1px solid var(--line); border-radius: 6px; padding: 14px; }
+.log-card h3 { margin: 0 0 8px; font-size: 1.25rem; font-weight: 400; }
+.log-card img { border-radius: 6px; margin-bottom: 8px; display: block; }
 .empty { color: var(--muted); }
 
 .admin-nav { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 8px; margin-top: 8px; }
 .admin-nav a, .admin-nav button {
   flex: 0 0 auto;
   border: 1px solid var(--line);
-  background: white;
+  background: var(--card);
+  color: var(--ink);
   border-radius: 999px;
   padding: 8px 12px;
   font: inherit;
   font-size: 14px;
   text-decoration: none;
 }
-.admin-nav a[aria-current="page"] { background: var(--ink); color: white; border-color: var(--ink); }
+.admin-nav a[aria-current="page"] { background: var(--button-bg); color: var(--button-ink); border-color: var(--button-bg); }
 
 form { margin: 0; }
 fieldset {
   border: 1px solid var(--line);
-  background: white;
-  border-radius: 16px;
+  background: var(--card);
+  border-radius: 6px;
   padding: 12px;
   margin: 0 0 16px;
 }
 legend {
-  font-family: "Barlow Condensed", "Arial Narrow", sans-serif;
-  font-weight: 700;
-  font-size: 22px;
+  font-size: 1.4rem;
   padding: 0 6px;
 }
 .field { display: flex; flex-direction: column; gap: 6px; margin-bottom: 12px; }
 .field > span, .check span {
-  font-family: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
   font-size: 11px;
   letter-spacing: 0.12em;
   text-transform: uppercase;
@@ -331,8 +377,8 @@ input, textarea, select {
   font-size: 16px;
   padding: 12px;
   border: 1px solid var(--line);
-  border-radius: 12px;
-  background: white;
+  border-radius: 4px;
+  background: var(--soft);
   color: var(--ink);
 }
 textarea { min-height: 96px; resize: vertical; }
@@ -345,27 +391,28 @@ button, .button {
 }
 .primary {
   width: 100%;
-  background: var(--ink);
-  color: white;
+  background: var(--button-bg);
+  color: var(--button-ink);
   border: 0;
-  border-radius: 12px;
+  border-radius: 4px;
   min-height: 48px;
-  font-weight: 700;
+  font-weight: 400;
 }
 .quiet {
-  background: white;
+  background: var(--card);
+  color: var(--ink);
   border: 1px solid var(--line);
-  border-radius: 12px;
+  border-radius: 4px;
   min-height: 44px;
   padding: 0 12px;
 }
 .hint { color: var(--muted); font-size: 14px; }
 .error {
-  background: #fff4ec;
-  border: 1px solid #e7c3a4;
-  color: #8a3d12;
+  background: var(--error-bg);
+  border: 1px solid var(--link);
+  color: var(--error-ink);
   padding: 10px 12px;
-  border-radius: 12px;
+  border-radius: 4px;
 }
 .ok { color: var(--ridden); }
 .row-card { border-top: 1px solid var(--line); padding-top: 12px; margin-top: 12px; }
@@ -376,10 +423,25 @@ button, .button {
 .bike { margin-bottom: 16px; }
 .leg-card a { text-decoration-thickness: 1px; text-underline-offset: 3px; }
 .login { max-width: 420px; }
-:focus-visible { outline: 2px solid var(--booked); outline-offset: 2px; }
+:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+
+@keyframes centerline {
+  to { background-position: 0 14px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
 
 @media (max-width: 520px) {
-  .stat-value { font-size: 46px; }
+  .stat-value { font-size: 2.2rem; }
   .section-head { align-items: flex-start; flex-direction: column; }
   .section-meta { text-align: left; }
 }
