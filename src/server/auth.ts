@@ -19,8 +19,10 @@ export function setSleeperForTests(fn: (ms: number) => Promise<void>): void {
 function envValue(name: string): string {
   const fromProcess = process.env[name]?.trim() ?? "";
   if (fromProcess) return fromProcess;
-  const meta = import.meta as ImportMeta & { env?: Record<string, string | undefined> };
-  return meta.env?.[name]?.trim() ?? "";
+  const meta: unknown = import.meta.env;
+  if (!isRecord(meta)) return "";
+  const raw = meta[name];
+  return typeof raw === "string" ? raw.trim() : "";
 }
 
 export function adminPassword(): string | null {
@@ -60,8 +62,8 @@ export function readSession(request: Request, now = Date.now()): { exp: number }
   const right = createHash("sha256").update(expected).digest();
   if (!timingSafeEqual(left, right)) return null;
   try {
-    const parsed = JSON.parse(Buffer.from(payload, "base64url").toString("utf8")) as { exp?: unknown };
-    if (typeof parsed.exp !== "number" || !Number.isFinite(parsed.exp) || parsed.exp <= now) return null;
+    const parsed: unknown = JSON.parse(Buffer.from(payload, "base64url").toString("utf8"));
+    if (!isRecord(parsed) || typeof parsed.exp !== "number" || !Number.isFinite(parsed.exp) || parsed.exp <= now) return null;
     return { exp: parsed.exp };
   } catch {
     return null;
@@ -123,8 +125,8 @@ async function readFailures(key: string, now: number): Promise<number[]> {
 function failuresFrom(raw: string | null, now: number): number[] {
   if (!raw) return [];
   try {
-    const parsed = JSON.parse(raw) as { at?: unknown };
-    if (!Array.isArray(parsed.at)) return [];
+    const parsed: unknown = JSON.parse(raw);
+    if (!isRecord(parsed) || !Array.isArray(parsed.at)) return [];
     return parsed.at.filter((value): value is number => typeof value === "number" && now - value < WINDOW_MS);
   } catch {
     return [];
@@ -135,6 +137,10 @@ function throttleKey(ip: string): string {
   const secret = sessionSecret() ?? "off";
   const hash = createHash("sha256").update(`${secret}:${ip}`).digest("hex").slice(0, 32);
   return `throttle/${hash}`;
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null;
 }
 
 function cookieValue(request: Request, name: string): string | null {

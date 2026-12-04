@@ -1,13 +1,16 @@
 import { readFileSync, writeFileSync } from "node:fs";
 import { feature } from "topojson-client";
 import { geoAlbers, geoPath } from "d3-geo";
+import type { FeatureCollection } from "geojson";
+import type { GeometryCollection, Topology } from "topojson-specification";
 
-const topology = JSON.parse(
+const parsed: unknown = JSON.parse(
   readFileSync(new URL("../node_modules/us-atlas/states-10m.json", import.meta.url), "utf8"),
 );
+if (!isStatesTopology(parsed)) throw new Error("states topology is invalid");
 
-const collection = feature(topology, topology.objects.states);
-const lower = {
+const collection = feature(parsed, parsed.objects.states);
+const lower: FeatureCollection = {
   type: "FeatureCollection",
   features: collection.features.filter((item) => {
     const id = Number(item.id);
@@ -53,7 +56,9 @@ const places = [
 const cities = places.map((place) => {
   const point = projection([place.lon, place.lat]);
   if (!point) throw new Error(`Could not project ${place.id}`);
-  const [x, y] = point;
+  const x = point[0];
+  const y = point[1];
+  if (x === undefined || y === undefined) throw new Error(`Could not project ${place.id}`);
   return {
     id: place.id,
     name: place.name,
@@ -69,6 +74,7 @@ for (let i = 0; i < cities.length; i += 1) {
   for (let j = i + 1; j < cities.length; j += 1) {
     const a = cities[i];
     const b = cities[j];
+    if (!a || !b) continue;
     const dist = Math.hypot(a.x - b.x, a.y - b.y);
     if (dist < 18) {
       console.warn(`Close dots: ${a.id} and ${b.id} (${dist.toFixed(1)}px)`);
@@ -101,6 +107,16 @@ for (const city of cities) {
   console.log(`${city.id}\t${city.x}\t${city.y}`);
 }
 
-function round(value) {
+function isStatesTopology(value: unknown): value is Topology<{ states: GeometryCollection }> {
+  if (!isRecord(value) || value.type !== "Topology" || !Array.isArray(value.arcs) || !isRecord(value.objects)) return false;
+  const states = value.objects.states;
+  return isRecord(states) && states.type === "GeometryCollection" && Array.isArray(states.geometries);
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null;
+}
+
+function round(value: number): number {
   return Math.round(value * 10) / 10;
 }

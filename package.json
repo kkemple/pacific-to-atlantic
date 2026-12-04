@@ -8,12 +8,13 @@
     "build": "astro build",
     "preview": "astro preview",
     "check": "astro check",
-    "typecheck": "tsc --noEmit",
-    "map": "node scripts/generate-map.mjs",
+    "typecheck": "astro sync && tsc --noEmit",
+    "map": "tsx scripts/generate-map.ts",
     "pretest": "tsx scripts/check-fresh-build.ts",
     "test": "tsx --test tests/*.test.ts",
-    "check:comments": "node scripts/check-no-comments.mjs",
-    "verify": "npm run check && npm run typecheck && npm run build && npm test && npm run check:comments"
+    "check:comments": "node scripts/check-no-comments.ts",
+    "check:branch-rules": "node scripts/check-branch-rules.ts",
+    "verify": "npm run check && npm run typecheck && npm run build && npm test && npm run check:comments && npm run check:branch-rules"
   },
   "repository": {
     "type": "git",
@@ -32,6 +33,7 @@
   },
   "devDependencies": {
     "@astrojs/check": "^0.9.12",
+    "@astrojs/compiler-rs": "0.5.3",
     "@types/d3-geo": "^3.1.1",
     "@types/node": "^26.6.11",
     "@types/topojson-client": "^3.1.5",

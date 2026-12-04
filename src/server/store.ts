@@ -261,8 +261,9 @@ function netlifyKv(name: string): Kv {
     },
     async setBytes(key, value) {
       const store = await open(name);
-      const copy = value.buffer.slice(value.byteOffset, value.byteOffset + value.byteLength) as ArrayBuffer;
-      await store.set(key, copy);
+      const copy = new Uint8Array(value.byteLength);
+      copy.set(value);
+      await store.set(key, copy.buffer);
     },
     async listByteKeys() {
       const store = await open(name);

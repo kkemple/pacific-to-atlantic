@@ -1,0 +1,6 @@
+const kept = "as any";
+const also = 'as unknown as';
+const typed = `: any`;
+const tick = `as any ${1}`;
+const value = 1;
+const fine = value as const;

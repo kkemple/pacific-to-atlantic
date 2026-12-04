@@ -144,7 +144,11 @@ function readUint32(bytes: Uint8Array, offset: number): number {
 
 function crc32(bytes: Uint8Array): number {
   let c = 0xffffffff;
-  for (const byte of bytes) c = CRC_TABLE[(c ^ byte) & 0xff]! ^ (c >>> 8);
+  for (const byte of bytes) {
+    const entry = CRC_TABLE[(c ^ byte) & 0xff];
+    if (entry === undefined) throw new Error("Unsupported photo.");
+    c = entry ^ (c >>> 8);
+  }
   return (c ^ 0xffffffff) >>> 0;
 }
 

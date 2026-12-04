@@ -103,10 +103,11 @@ function encodeState(publicTrip: PublicTrip, privateTrip: PrivateTrip): string {
 }
 
 function decodeState(raw: string): { publicTrip: PublicTrip; privateTrip: PrivateTrip } {
-  const parsed = JSON.parse(raw) as { public?: unknown; private?: unknown };
+  const parsed: unknown = JSON.parse(raw);
+  const record = isRecord(parsed) ? parsed : {};
   return {
-    publicTrip: parsePublic(JSON.stringify(parsed.public ?? {})),
-    privateTrip: parsePrivate(JSON.stringify(parsed.private ?? {})),
+    publicTrip: parsePublic(JSON.stringify(record.public ?? {})),
+    privateTrip: parsePrivate(JSON.stringify(record.private ?? {})),
   };
 }
 
@@ -377,8 +378,8 @@ export async function importDocument(raw: string, now = new Date()): Promise<voi
   } catch {
     throw new Error("Import was not valid JSON.");
   }
-  if (!parsed || typeof parsed !== "object") throw new Error("Import was not an object.");
-  const body = parsed as Record<string, unknown>;
+  if (!isRecord(parsed)) throw new Error("Import was not an object.");
+  const body = parsed;
   const state = await readTripState();
   applyPublicImport(state.publicTrip, body.public, now);
   applyPrivateImport(state.privateTrip, body.private, state.publicTrip.legs.map((leg) => leg.id));
@@ -387,8 +388,8 @@ export async function importDocument(raw: string, now = new Date()): Promise<voi
 }
 
 function applyPublicImport(trip: PublicTrip, value: unknown, now: Date): void {
-  if (!value || typeof value !== "object") return;
-  const record = value as Record<string, unknown>;
+  if (!isRecord(value)) return;
+  const record = value;
   if (typeof record.dek === "string") {
     const dek = clip(record.dek, 400);
     if (dek) trip.dek = dek;
@@ -408,8 +409,8 @@ function applyPublicImport(trip: PublicTrip, value: unknown, now: Date): void {
   }
   if (!Array.isArray(record.legs)) return;
   for (const item of record.legs) {
-    if (!item || typeof item !== "object") continue;
-    const row = item as Record<string, unknown>;
+    if (!isRecord(item)) continue;
+    const row = item;
     if (typeof row.id !== "string") continue;
     const leg = trip.legs.find((candidate) => candidate.id === row.id);
     if (!leg) continue;
@@ -434,8 +435,8 @@ function applyPublicImport(trip: PublicTrip, value: unknown, now: Date): void {
 }
 
 function applyPrivateImport(priv: PrivateTrip, value: unknown, legIds: string[]): void {
-  if (!value || typeof value !== "object") return;
-  const record = value as Record<string, unknown>;
+  if (!isRecord(value)) return;
+  const record = value;
   if (typeof record.departOn === "string") priv.departOn = parseDay(record.departOn);
   if (typeof record.returnOn === "string") priv.returnOn = parseDay(record.returnOn);
   if (typeof record.shipNote === "string") priv.shipNote = clip(record.shipNote, 2000);
@@ -446,8 +447,8 @@ function applyPrivateImport(priv: PrivateTrip, value: unknown, legIds: string[])
   if (Array.isArray(record.budget)) {
     priv.budget = [];
     for (const item of record.budget.slice(0, 80)) {
-      if (!item || typeof item !== "object") continue;
-      const row = item as Record<string, unknown>;
+      if (!isRecord(item)) continue;
+      const row = item;
       priv.budget.push({
         id: randomUUID(),
         label: clip(typeof row.label === "string" ? row.label : "", 120),
@@ -459,8 +460,8 @@ function applyPrivateImport(priv: PrivateTrip, value: unknown, legIds: string[])
   if (Array.isArray(record.checklist)) {
     priv.checklist = [];
     for (const item of record.checklist.slice(0, 200)) {
-      if (!item || typeof item !== "object") continue;
-      const row = item as Record<string, unknown>;
+      if (!isRecord(item)) continue;
+      const row = item;
       priv.checklist.push({
         id: randomUUID(),
         group: clip(typeof row.group === "string" ? row.group : "", 80),
@@ -470,12 +471,12 @@ function applyPrivateImport(priv: PrivateTrip, value: unknown, legIds: string[])
       });
     }
   }
-  if (!record.legs || typeof record.legs !== "object") return;
-  const legs = record.legs as Record<string, unknown>;
+  if (!isRecord(record.legs)) return;
+  const legs = record.legs;
   for (const id of legIds) {
     const item = legs[id];
-    if (!item || typeof item !== "object") continue;
-    const row = item as Record<string, unknown>;
+    if (!isRecord(item)) continue;
+    const row = item;
     const current = priv.legs[id] ?? emptyPrivateLeg();
     priv.legs[id] = {
       stay: stringField(row, "stay", current.stay, 400),
@@ -493,9 +494,9 @@ function applyPrivateImport(priv: PrivateTrip, value: unknown, legIds: string[])
 function applyLogImport(trip: PublicTrip, value: unknown, now: Date): void {
   if (!Array.isArray(value)) return;
   for (const item of value.slice(0, 200)) {
-    if (!item || typeof item !== "object") continue;
+    if (!isRecord(item)) continue;
     if (trip.logs.length >= 200) return;
-    const row = item as Record<string, unknown>;
+    const row = item;
     if (typeof row.legId !== "string" || !trip.legs.some((leg) => leg.id === row.legId)) continue;
     const body = clip(typeof row.body === "string" ? row.body : "", 8000);
     if (!body) continue;
@@ -551,8 +552,8 @@ function parsePublic(raw: string): PublicTrip {
   } catch {
     throw new Error("Public trip record is not valid JSON.");
   }
-  if (!value || typeof value !== "object") throw new Error("Public trip record is invalid.");
-  const record = value as Record<string, unknown>;
+  if (!isRecord(value)) throw new Error("Public trip record is invalid.");
+  const record = value;
   const legs = Array.isArray(record.legs) ? record.legs.map(parseLeg).filter((leg): leg is PublicLeg => leg !== null) : seed.legs;
   const logs = Array.isArray(record.logs) ? record.logs.map(parseLog).filter((log): log is PublicLog => log !== null) : [];
   return {
@@ -570,8 +571,8 @@ function parsePublic(raw: string): PublicTrip {
 }
 
 function parseLeg(value: unknown): PublicLeg | null {
-  if (!value || typeof value !== "object") return null;
-  const row = value as Record<string, unknown>;
+  if (!isRecord(value)) return null;
+  const row = value;
   if (typeof row.id !== "string" || !LEG_ID.test(row.id)) return null;
   const status = asStatus(typeof row.status === "string" ? row.status : "") ?? "not-started";
   const kind = asKind(typeof row.kind === "string" ? row.kind : "") ?? "ride";
@@ -595,8 +596,8 @@ function parseLeg(value: unknown): PublicLeg | null {
 }
 
 function parseLog(value: unknown): PublicLog | null {
-  if (!value || typeof value !== "object") return null;
-  const row = value as Record<string, unknown>;
+  if (!isRecord(value)) return null;
+  const row = value;
   if (typeof row.id !== "string" || !UUID.test(row.id)) return null;
   if (typeof row.legId !== "string" || !LEG_ID.test(row.legId)) return null;
   const photoId = typeof row.photoId === "string" && UUID.test(row.photoId) ? row.photoId : null;
@@ -618,13 +619,13 @@ function parsePrivate(raw: string): PrivateTrip {
   } catch {
     throw new Error("Private trip record is not valid JSON.");
   }
-  if (!value || typeof value !== "object") return emptyPrivateTrip([]);
-  const record = value as Record<string, unknown>;
+  if (!isRecord(value)) return emptyPrivateTrip([]);
+  const record = value;
   const legs: Record<string, PrivateLeg> = {};
-  if (record.legs && typeof record.legs === "object") {
-    for (const [id, item] of Object.entries(record.legs as Record<string, unknown>)) {
-      if (!LEG_ID.test(id) || !item || typeof item !== "object") continue;
-      const row = item as Record<string, unknown>;
+  if (isRecord(record.legs)) {
+    for (const [id, item] of Object.entries(record.legs)) {
+      if (!LEG_ID.test(id) || !isRecord(item)) continue;
+      const row = item;
       legs[id] = {
         stay: clip(typeof row.stay === "string" ? row.stay : "", 400),
         on: parseDay(typeof row.on === "string" ? row.on : ""),
@@ -639,7 +640,7 @@ function parsePrivate(raw: string): PrivateTrip {
   }
   const budget = Array.isArray(record.budget)
     ? record.budget.slice(0, 80).map((item) => {
-        const row = item && typeof item === "object" ? (item as Record<string, unknown>) : {};
+        const row = isRecord(item) ? item : {};
         const id = typeof row.id === "string" && (UUID.test(row.id) || LEG_ID.test(row.id)) ? row.id : randomUUID();
         return {
           id,
@@ -651,7 +652,7 @@ function parsePrivate(raw: string): PrivateTrip {
     : [];
   const checklist = Array.isArray(record.checklist)
     ? record.checklist.slice(0, 200).map((item) => {
-        const row = item && typeof item === "object" ? (item as Record<string, unknown>) : {};
+        const row = isRecord(item) ? item : {};
         return {
           id: typeof row.id === "string" && UUID.test(row.id) ? row.id : randomUUID(),
           group: clip(typeof row.group === "string" ? row.group : "", 80),
@@ -673,6 +674,10 @@ function parsePrivate(raw: string): PrivateTrip {
     checklist,
     legs,
   };
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null;
 }
 
 function asStatus(value: string): LegStatus | null {

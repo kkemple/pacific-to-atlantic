@@ -1,9 +1,9 @@
 [build]
-command = "npm run build"
+command = "astro check && astro build"
 publish = "dist"
 
 [build.environment]
-NODE_VERSION = "22"
+NODE_VERSION = "22.23.5"
 
 [[headers]]
 for = "/*"

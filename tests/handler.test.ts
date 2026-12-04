@@ -60,8 +60,9 @@ describe("built handler", { concurrency: false }, () => {
       }),
     );
     const specifier: string = "../.netlify/v1/functions/ssr/ssr.mjs";
-    const mod = (await import(specifier)) as { default: Handler };
-    handler = mod.default;
+    const loaded: unknown = await import(specifier);
+    if (!isHandlerModule(loaded)) throw new Error("missing handler");
+    handler = loaded.default;
   });
 
   after(async () => {
@@ -168,6 +169,14 @@ function walk(dir: string): string[] {
     else files.push(full);
   }
   return files;
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null;
+}
+
+function isHandlerModule(value: unknown): value is { default: Handler } {
+  return isRecord(value) && typeof value.default === "function";
 }
 
 function assertNoCanaries(body: string, pathname: string): void {
