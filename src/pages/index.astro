@@ -6,7 +6,8 @@ import RideLog from "../components/RideLog.astro";
 import RouteMap from "../components/RouteMap.astro";
 import Base from "../layouts/Base.astro";
 import { anchors, bike, formatPlanDate } from "../data/plan";
-import { dayPlans, progressLine, tripMoment } from "../lib/itinerary";
+import { dayPlans, tripMoment } from "../lib/itinerary";
+import { formatMiles } from "../lib/format";
 import { loadPublicView } from "../server/data";
 
 const view = await loadPublicView(new Date());
@@ -15,16 +16,6 @@ Astro.response.headers.set("CDN-Cache-Control", "public, max-age=0, must-revalid
 
 const plans = dayPlans(view.legs);
 const moment = tripMoment(new Date(), plans, view.legs, view.totalMiles);
-const progress = moment.plannedMiles === 0 ? 0 : Math.round((moment.riddenMiles / moment.plannedMiles) * 100);
-const mileLine = progressLine({
-  riddenMiles: moment.riddenMiles,
-  enteredMiles: view.milesEntered,
-  plannedMiles: moment.plannedMiles,
-  bookedOrDone: view.bookedOrDone,
-  rideCount: view.rideCount,
-  workCount: view.workCount,
-  planningPercent: view.planningPercent,
-});
 const workWeekPlaces = view.legs.filter((leg) => leg.workWeek).map((leg) => leg.toPlace);
 ---
 
@@ -38,26 +29,80 @@ const workWeekPlaces = view.legs.filter((leg) => leg.workWeek).map((leg) => leg.
       <h1>{view.title}</h1>
       <p class="dek">{view.dek}</p>
       <p class="kicker">{moment.kicker}</p>
-      <p class="headline">{moment.headline}</p>
+      <h2 class="headline">{moment.headline}</h2>
       <p class="detail">{moment.detail}</p>
-      <p class="anchors-line">
-        Ship {formatPlanDate(anchors.ship)}. Fly to SFO {formatPlanDate(anchors.flySfo)}. Depart {formatPlanDate(anchors.departSanFrancisco)}. Home {formatPlanDate(anchors.home)}.
-      </p>
-      <p class="progress-label">
-        {mileLine}
-      </p>
-      {
-        moment.plannedMiles > 0 && (
-          <progress class="miles-progress" max={moment.plannedMiles} value={moment.riddenMiles}>
-            {progress} percent of planned miles ridden
-          </progress>
-        )
-      }
+      <ul class="figures">
+        <li>
+          <span class="figure-label">Miles</span>
+          <span class="figure-value">
+            {formatMiles(moment.riddenMiles)} <span class="of">/ {formatMiles(moment.plannedMiles)}</span>
+          </span>
+          {
+            moment.plannedMiles > 0 && (
+              <progress class="miles-progress" max={moment.plannedMiles} value={moment.riddenMiles}>
+                {formatMiles(moment.riddenMiles)} of {formatMiles(moment.plannedMiles)} miles ridden
+              </progress>
+            )
+          }
+        </li>
+        <li>
+          <span class="figure-label">Rides</span>
+          <span class="figure-value">
+            {view.bookedOrDone} <span class="of">/ {view.rideCount}</span>
+          </span>
+        </li>
+        <li>
+          <span class="figure-label">Nights</span>
+          <span class="figure-value">{plans.length}</span>
+        </li>
+        <li>
+          <span class="figure-label">Work stops</span>
+          <span class="figure-value">{view.workCount}</span>
+        </li>
+      </ul>
+      <ul class="key-dates">
+        <li><span>Ship</span> {formatPlanDate(anchors.ship)}</li>
+        <li><span>Fly</span> {formatPlanDate(anchors.flySfo)}</li>
+        <li><span>Depart</span> {formatPlanDate(anchors.departSanFrancisco)}</li>
+        <li><span>Home</span> {formatPlanDate(anchors.home)}</li>
+      </ul>
     </header>
     <div class="stage">
       <RouteMap segments={view.segments} workWeekPlaces={workWeekPlaces} />
-      <Itinerary plans={plans} bike={bike} />
+      <Itinerary plans={plans} />
     </div>
-    <RideLog logs={view.logs} />
+    <div class="closing">
+      <section id="bike">
+        <h2>The bike</h2>
+        <dl class="specs">
+          <div>
+            <dt>Model</dt>
+            <dd>{bike.year} {bike.name}</dd>
+          </div>
+          <div>
+            <dt>Engine</dt>
+            <dd>{bike.engine}, {bike.displacementCuIn} cu in</dd>
+          </div>
+          <div>
+            <dt>Output</dt>
+            <dd>{bike.horsepower}. {bike.torque}.</dd>
+          </div>
+          <div>
+            <dt>Weight</dt>
+            <dd>{bike.weightLb} lb {bike.weightNote.toLowerCase()}</dd>
+          </div>
+          <div>
+            <dt>Tank</dt>
+            <dd>{bike.tankGallons} gal</dd>
+          </div>
+          <div>
+            <dt>Range</dt>
+            <dd>{bike.mpg} mpg. Safe range {bike.safeRangeMiles} miles.</dd>
+          </div>
+        </dl>
+        <p class="hint"><a href={bike.sourceUrl}>Harley-Davidson</a></p>
+      </section>
+      <RideLog logs={view.logs} />
+    </div>
   </main>
 </Base>

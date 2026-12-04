@@ -1,10 +1,4 @@
-import {
-  bike,
-  formatNightSpan,
-  fuelForRide,
-  nights,
-  type NightStop,
-} from "../data/plan";
+import { bike, fuelForRide, nights, type NightStop } from "../data/plan";
 import { formatMiles, statusLabel } from "./format";
 import { formatCents } from "./range";
 import type { LegStatus, PublicViewLeg } from "./public-types";
@@ -14,6 +8,8 @@ export type DayPlan = {
   from: string;
   through: string;
   dateLabel: string;
+  dateStart: string;
+  dateEnd: string | null;
   town: string;
   route: string;
   milesLabel: string | null;
@@ -24,8 +20,9 @@ export type DayPlan = {
   statusText: string | null;
   stayText: string | null;
   workWeek: boolean;
-  roadNote: string;
-  fuelText: string | null;
+  note: string;
+  fuelLabel: string | null;
+  fuelStops: number | null;
 };
 
 export type TripMoment = {
@@ -36,22 +33,6 @@ export type TripMoment = {
   riddenMiles: number;
   plannedMiles: number;
 };
-
-export function progressLine(input: {
-  riddenMiles: number;
-  enteredMiles: number;
-  plannedMiles: number;
-  bookedOrDone: number;
-  rideCount: number;
-  workCount: number;
-  planningPercent: number;
-}): string {
-  const miles =
-    input.enteredMiles === input.plannedMiles
-      ? `${formatMiles(input.riddenMiles)} of ${formatMiles(input.plannedMiles)} miles ridden.`
-      : `${formatMiles(input.riddenMiles)} miles ridden. ${formatMiles(input.enteredMiles)} entered of ${formatMiles(input.plannedMiles)} planned.`;
-  return `${miles} ${input.bookedOrDone} of ${input.rideCount} rides booked or ridden. ${input.workCount} work stops. Planning published ${input.planningPercent}%.`;
-}
 
 export function calendarDate(now: Date): string {
   return new Intl.DateTimeFormat("en-CA", {
@@ -109,11 +90,16 @@ function dayPlan(night: NightStop, legs: Map<string, PublicViewLeg>): DayPlan {
   const miles = fuel?.miles ?? shown?.miles ?? null;
   const workWeek = Boolean(stay?.workWeek) || night.from !== night.through;
   const separateStay = stay !== null && ride !== null && stay.id !== ride.id;
+  const statusText = shown ? statusLabel(shown.status) : null;
+  const stayText = separateStay && stay ? statusLabel(stay.status) : null;
+  const span = night.from !== night.through;
   return {
     id: night.legId,
     from: night.from,
     through: night.through,
-    dateLabel: formatNightSpan(night.from, night.through),
+    dateLabel: span ? `${shortDate(night.from)} – ${shortDate(night.through)}` : shortDate(night.from),
+    dateStart: shortDate(night.from),
+    dateEnd: span ? shortDate(night.through) : null,
     town: night.town,
     route: shown?.title ?? night.town,
     milesLabel: miles === null ? null : `${formatMiles(miles)} mi`,
@@ -121,12 +107,44 @@ function dayPlan(night: NightStop, legs: Map<string, PublicViewLeg>): DayPlan {
     hotelUrl: night.url,
     parking: night.parking,
     status: shown?.status ?? null,
-    statusText: shown ? statusLabel(shown.status) : null,
-    stayText: separateStay && stay ? statusLabel(stay.status) : null,
+    statusText,
+    stayText,
     workWeek,
-    roadNote: notes(ride?.roadNote, stay?.roadNote),
-    fuelText: fuelText(fuel),
+    note: dayNote(workWeek, shown?.title, notes(ride?.roadNote, stay?.roadNote), rangeNote(fuel), stayText, statusText),
+    fuelLabel: fuelLabel(fuel),
+    fuelStops: fuel ? fuel.stops : null,
   };
+}
+
+const SHORT_MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+
+function shortDate(iso: string): string {
+  const parts = iso.split("-").map(Number);
+  const year = parts[0];
+  const month = parts[1];
+  const day = parts[2];
+  const name = month ? SHORT_MONTHS[month - 1] : undefined;
+  if (!name || !year || !day || !month) return iso;
+  const weekday = new Intl.DateTimeFormat("en-US", { weekday: "short", timeZone: "UTC" }).format(
+    new Date(Date.UTC(year, month - 1, day)),
+  );
+  return `${weekday}, ${name} ${day}`;
+}
+
+function dayNote(
+  workWeek: boolean,
+  rideTitle: string | undefined,
+  road: string,
+  range: string | null,
+  stayText: string | null,
+  statusText: string | null,
+): string {
+  const parts: string[] = [];
+  if (workWeek && rideTitle) parts.push(rideTitle + ".");
+  if (road) parts.push(road);
+  if (range) parts.push(range);
+  if (stayText && stayText !== statusText) parts.push(`Work stop ${stayText}.`);
+  return parts.join(" ");
 }
 
 function notes(rideNote: string | undefined, stayNote: string | undefined): string {
@@ -137,10 +155,13 @@ function notes(rideNote: string | undefined, stayNote: string | undefined): stri
   return `${first} ${second}`;
 }
 
-function fuelText(fuel: ReturnType<typeof fuelForRide>): string | null {
+function fuelLabel(fuel: ReturnType<typeof fuelForRide>): string | null {
   if (!fuel) return null;
-  const range = fuel.overRange
-    ? `${fuel.stops} fuel ${fuel.stops === 1 ? "stop" : "stops"}, past the ${bike.safeRangeMiles}-mile safe range`
-    : "inside the safe range";
-  return `${fuel.gallons.toFixed(1)} gal · ${formatCents(fuel.costCents)} · ${range}`;
+  const stops = fuel.stops === 1 ? "1 stop" : `${fuel.stops} stops`;
+  return `${fuel.gallons.toFixed(1)} gal / ${formatCents(fuel.costCents)} / ${stops}`;
+}
+
+function rangeNote(fuel: ReturnType<typeof fuelForRide>): string | null {
+  if (!fuel) return null;
+  return fuel.overRange ? `Past the ${bike.safeRangeMiles}-mile safe range.` : "Inside the safe range.";
 }

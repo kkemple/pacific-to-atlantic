@@ -20,8 +20,8 @@ export const mapCities: MapCity[] = [
     "name": "SF",
     "x": 54.5,
     "y": 169.7,
-    "dx": 8,
-    "dy": 16,
+    "dx": 10,
+    "dy": 22,
     "anchor": "start"
   },
   {
@@ -29,9 +29,9 @@ export const mapCities: MapCity[] = [
     "name": "Reno",
     "x": 86.5,
     "y": 153.9,
-    "dx": 0,
-    "dy": -12,
-    "anchor": "middle"
+    "dx": -10,
+    "dy": -20,
+    "anchor": "end"
   },
   {
     "id": "wendover",
@@ -39,7 +39,7 @@ export const mapCities: MapCity[] = [
     "x": 146.8,
     "y": 150.8,
     "dx": 0,
-    "dy": -12,
+    "dy": -22,
     "anchor": "middle"
   },
   {
@@ -48,7 +48,7 @@ export const mapCities: MapCity[] = [
     "x": 168,
     "y": 154.3,
     "dx": 0,
-    "dy": 18,
+    "dy": 24,
     "anchor": "middle"
   },
   {
@@ -56,9 +56,9 @@ export const mapCities: MapCity[] = [
     "name": "Moab",
     "x": 186.9,
     "y": 187,
-    "dx": 0,
-    "dy": 16,
-    "anchor": "middle"
+    "dx": 12,
+    "dy": 26,
+    "anchor": "start"
   },
   {
     "id": "denver",
@@ -66,7 +66,7 @@ export const mapCities: MapCity[] = [
     "x": 235,
     "y": 177,
     "dx": 0,
-    "dy": -14,
+    "dy": -26,
     "anchor": "middle"
   },
   {
@@ -75,7 +75,7 @@ export const mapCities: MapCity[] = [
     "x": 291.9,
     "y": 192.2,
     "dx": 0,
-    "dy": 16,
+    "dy": 24,
     "anchor": "middle"
   },
   {
@@ -83,9 +83,9 @@ export const mapCities: MapCity[] = [
     "name": "KC",
     "x": 340.5,
     "y": 189.7,
-    "dx": 0,
-    "dy": -14,
-    "anchor": "middle"
+    "dx": -8,
+    "dy": -18,
+    "anchor": "end"
   },
   {
     "id": "st-louis",
@@ -93,7 +93,7 @@ export const mapCities: MapCity[] = [
     "x": 385.7,
     "y": 194.4,
     "dx": 0,
-    "dy": 16,
+    "dy": 26,
     "anchor": "middle"
   },
   {
@@ -101,17 +101,17 @@ export const mapCities: MapCity[] = [
     "name": "Louisville",
     "x": 431.7,
     "y": 195.5,
-    "dx": 0,
-    "dy": -14,
-    "anchor": "middle"
+    "dx": -8,
+    "dy": -30,
+    "anchor": "end"
   },
   {
     "id": "lewisburg",
     "name": "Lewisburg",
     "x": 487.2,
     "y": 194.1,
-    "dx": 8,
-    "dy": -16,
+    "dx": 14,
+    "dy": -34,
     "anchor": "start"
   },
   {
@@ -119,8 +119,8 @@ export const mapCities: MapCity[] = [
     "name": "Va. Beach",
     "x": 535.5,
     "y": 197.9,
-    "dx": -8,
-    "dy": 16,
-    "anchor": "end"
+    "dx": 8,
+    "dy": 30,
+    "anchor": "start"
   }
 ];

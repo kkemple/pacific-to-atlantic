@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { createRouteSeed } from "../src/data/route";
 import { viewPublic } from "../src/lib/publish";
-import { calendarDate, dayPlans, progressLine, tripMoment } from "../src/lib/itinerary";
+import { calendarDate, dayPlans, tripMoment } from "../src/lib/itinerary";
 
 const view = viewPublic(createRouteSeed(), new Date("2027-01-01T18:00:00Z"));
 const plans = dayPlans(view.legs);
@@ -17,18 +17,24 @@ test("each night is one day row with lodging, miles, and fuel", () => {
   const denver = plans.find((plan) => plan.town === "Denver");
   assert.ok(denver);
   assert.equal(denver.workWeek, true);
-  assert.equal(denver.from, "2027-06-10");
-  assert.equal(denver.through, "2027-06-16");
+  assert.equal(denver.dateStart, "Thu, Jun 10");
+  assert.equal(denver.dateEnd, "Wed, Jun 16");
   assert.equal(denver.hotel, "The Rally Hotel");
   assert.equal(denver.route, "Moab → Denver");
   assert.equal(denver.milesLabel, "354 mi");
-  assert.match(denver.roadNote, /Eisenhower Tunnel/);
-  assert.match(denver.roadNote, /Front Range/);
+  assert.match(denver.note, /Moab → Denver/);
+  assert.match(denver.note, /Eisenhower Tunnel/);
+  assert.match(denver.note, /Front Range/);
+  assert.match(denver.note, /Past the 188-mile safe range/);
   assert.equal(denver.stayText, "Not started");
-  assert.match(denver.fuelText ?? "", /fuel stop/);
+  assert.equal(denver.fuelLabel, "7.5 gal / $25.32 / 1 stop");
+  assert.equal(denver.fuelStops, 1);
   const slc = plans.find((plan) => plan.id === "wendover-slc");
+  assert.equal(slc?.dateStart, "Tue, Jun 8");
+  assert.equal(slc?.dateEnd, null);
   assert.equal(slc?.milesLabel, "121 mi");
-  assert.match(slc?.fuelText ?? "", /inside the safe range/);
+  assert.equal(slc?.fuelLabel, "2.6 gal / $8.66 / 0 stops");
+  assert.match(slc?.note ?? "", /Inside the safe range/);
 });
 
 test("trip moment is next, tonight, or home", () => {
@@ -36,6 +42,7 @@ test("trip moment is next, tonight, or home", () => {
   assert.equal(before.phase, "before");
   assert.equal(before.headline, "San Francisco");
   assert.equal(before.riddenMiles, 0);
+  assert.equal(before.detail, "Sat, Jun 5. Seal Rock Inn.");
 
   const week = tripMoment(new Date("2027-06-12T18:00:00Z"), plans, view.legs, view.totalMiles);
   assert.equal(week.phase, "tonight");
@@ -45,32 +52,6 @@ test("trip moment is next, tonight, or home", () => {
   const home = tripMoment(new Date("2027-06-28T18:00:00Z"), plans, view.legs, view.totalMiles);
   assert.equal(home.phase, "home");
   assert.equal(home.headline, "Virginia Beach");
-});
-
-test("the progress line states miles once", () => {
-  const same = progressLine({
-    riddenMiles: 0,
-    enteredMiles: 3116,
-    plannedMiles: 3116,
-    bookedOrDone: 0,
-    rideCount: 11,
-    workCount: 3,
-    planningPercent: 0,
-  });
-  assert.equal(same, "0 of 3,116 miles ridden. 0 of 11 rides booked or ridden. 3 work stops. Planning published 0%.");
-  const changed = progressLine({
-    riddenMiles: 218,
-    enteredMiles: 2900,
-    plannedMiles: 3116,
-    bookedOrDone: 1,
-    rideCount: 11,
-    workCount: 3,
-    planningPercent: 40,
-  });
-  assert.equal(
-    changed,
-    "218 miles ridden. 2,900 entered of 3,116 planned. 1 of 11 rides booked or ridden. 3 work stops. Planning published 40%.",
-  );
 });
 
 test("ridden miles count only released ridden legs", () => {
@@ -86,4 +67,6 @@ test("ridden miles count only released ridden legs", () => {
   const moment = tripMoment(new Date("2027-06-06T18:00:00Z"), dayPlans(ridden.legs), ridden.legs, ridden.totalMiles);
   assert.equal(moment.riddenMiles, 218);
   assert.equal(moment.plannedMiles, ridden.totalMiles);
+  assert.equal(view.rideCount, 11);
+  assert.equal(view.workCount, 3);
 });
