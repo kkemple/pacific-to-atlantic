@@ -6,7 +6,7 @@ import RideLog from "../components/RideLog.astro";
 import RouteMap from "../components/RouteMap.astro";
 import Base from "../layouts/Base.astro";
 import { anchors, bike, formatPlanDate } from "../data/plan";
-import { dayPlans, tripMoment } from "../lib/itinerary";
+import { dayPlans, totalNights, tripMoment } from "../lib/itinerary";
 import { formatMiles } from "../lib/format";
 import { loadPublicView } from "../server/data";
 
@@ -15,6 +15,7 @@ Astro.response.headers.set("Cache-Control", "public, max-age=0, must-revalidate"
 Astro.response.headers.set("CDN-Cache-Control", "public, max-age=0, must-revalidate");
 
 const plans = dayPlans(view.legs);
+const nights = totalNights(plans);
 const moment = tripMoment(new Date(), plans, view.legs, view.totalMiles);
 const workWeekPlaces = view.legs.filter((leg) => leg.workWeek).map((leg) => leg.toPlace);
 ---
@@ -53,7 +54,7 @@ const workWeekPlaces = view.legs.filter((leg) => leg.workWeek).map((leg) => leg.
         </li>
         <li>
           <span class="figure-label">Nights</span>
-          <span class="figure-value">{plans.length}</span>
+          <span class="figure-value">{nights}</span>
         </li>
         <li>
           <span class="figure-label">Work stops</span>

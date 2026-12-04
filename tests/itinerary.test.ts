@@ -67,6 +67,9 @@ test("ridden miles count only released ridden legs", () => {
   const moment = tripMoment(new Date("2027-06-06T18:00:00Z"), dayPlans(ridden.legs), ridden.legs, ridden.totalMiles);
   assert.equal(moment.riddenMiles, 218);
   assert.equal(moment.plannedMiles, ridden.totalMiles);
+});
+
+test("the seeded route has eleven rides and three work stops", () => {
   assert.equal(view.rideCount, 11);
   assert.equal(view.workCount, 3);
 });

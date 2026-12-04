@@ -43,6 +43,16 @@ export function calendarDate(now: Date): string {
   }).format(now);
 }
 
+export function nightsInStay(from: string, through: string): number {
+  const start = Date.parse(`${from}T00:00:00Z`);
+  const end = Date.parse(`${through}T00:00:00Z`);
+  return Math.round((end - start) / 86_400_000) + 1;
+}
+
+export function totalNights(stays: { from: string; through: string }[]): number {
+  return stays.reduce((sum, stay) => sum + nightsInStay(stay.from, stay.through), 0);
+}
+
 export function dayPlans(legs: PublicViewLeg[]): DayPlan[] {
   const byId = new Map(legs.map((leg) => [leg.id, leg]));
   return nights.map((night) => dayPlan(night, byId));
