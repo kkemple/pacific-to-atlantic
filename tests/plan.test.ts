@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import { anchors, bike, fuelForRide, nights, PLANNED_TOTAL_MILES, RIDE_MILES } from "../src/data/plan";
 import { createRouteSeed } from "../src/data/route";
@@ -42,6 +43,15 @@ test("fuel stops flag every riding day past the safe range", () => {
     PLANNED_TOTAL_MILES,
   );
   assert.equal(PLANNED_TOTAL_MILES, 3116);
+});
+
+test("trip milestones are Ship, Depart, and Home", () => {
+  const page = readFileSync(new URL("../src/pages/index.astro", import.meta.url), "utf8");
+  const start = page.indexOf('<ul class="key-dates">');
+  const end = page.indexOf("</ul>", start);
+  const list = page.slice(start, end);
+  const labels = [...list.matchAll(/<span>([^<]*)<\/span>/g)].map((match) => match[1]);
+  assert.deepEqual(labels, ["Ship", "Depart", "Home"]);
 });
 
 test("published dates and hotels cover every night from the fly-in through home", () => {
