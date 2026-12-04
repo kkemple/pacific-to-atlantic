@@ -1,7 +1,7 @@
 :root {
   color-scheme: dark;
   --asphalt: #1a1714;
-  --sand: #f3e2cc;
+  --sand: #fff6e4;
   --dust: #c9b8a4;
   --sunset: #e8893a;
   --cactus: #6fbf8a;
@@ -10,7 +10,7 @@
   --card: #28231e;
   --ink: #f4f6f8;
   --muted: var(--dust);
-  --line: #4a3e34;
+  --line: #9c8874;
   --soft: #342c26;
   --link: var(--sunset);
   --ridden: var(--cactus);
@@ -42,7 +42,7 @@
     --card: #fff8f1;
     --ink: var(--asphalt);
     --muted: #5c4636;
-    --line: #d7c2a8;
+    --line: #8a6a4e;
     --soft: #ebd6be;
     --link: #8e3c10;
     --ridden: #1b6b3c;
@@ -84,7 +84,6 @@ img { max-width: 100%; height: auto; }
 
 .eyebrow {
   margin: 0 0 8px;
-  font-family: "Segoe UI", "Helvetica Neue", Helvetica, Arial, sans-serif;
   font-size: 11px;
   letter-spacing: 0.16em;
   text-transform: uppercase;
@@ -92,7 +91,6 @@ img { max-width: 100%; height: auto; }
 }
 
 h1, h2, .stat-value, .marker.num, legend, .readout strong {
-  font-family: "Segoe UI", "Helvetica Neue", Helvetica, Arial, sans-serif;
   font-weight: 700;
   letter-spacing: -0.03em;
 }
@@ -146,7 +144,6 @@ h2 {
 .city-mark { fill: var(--link); }
 .work-mark { fill: var(--work); }
 .city-label {
-  font-family: "Segoe UI", "Helvetica Neue", Helvetica, Arial, sans-serif;
   font-size: 13px;
   fill: var(--ink);
 }
@@ -158,7 +155,6 @@ h2 {
   gap: 10px 16px;
   margin: 12px 4px 2px;
   padding: 0;
-  font-family: "Segoe UI", "Helvetica Neue", Helvetica, Arial, sans-serif;
   font-size: 11px;
   letter-spacing: 0.12em;
   text-transform: uppercase;
@@ -195,7 +191,6 @@ h2 {
 }
 
 .label, .section-meta, .miles, .status, .road-label {
-  font-family: "Segoe UI", "Helvetica Neue", Helvetica, Arial, sans-serif;
   font-variant-numeric: tabular-nums;
   letter-spacing: 0.12em;
   text-transform: uppercase;
@@ -294,7 +289,6 @@ h2 {
 
 .leg-card h3 {
   margin: 0 0 6px;
-  font-family: "Segoe UI", "Helvetica Neue", Helvetica, Arial, sans-serif;
   font-size: 1.25rem;
   line-height: 1.15;
   font-weight: 400;
@@ -309,7 +303,6 @@ h2 {
   color: var(--link);
   border-radius: 999px;
   padding: 2px 7px;
-  font-family: "Segoe UI", "Helvetica Neue", Helvetica, Arial, sans-serif;
   font-size: 10px;
   letter-spacing: 0.08em;
   text-transform: uppercase;
@@ -341,7 +334,7 @@ h2 {
 
 .log-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 12px; }
 .log-card { background: var(--card); border: 1px solid var(--line); border-radius: 6px; padding: 14px; }
-.log-card h3 { margin: 0 0 8px; font-size: 1.25rem; font-family: "Segoe UI", "Helvetica Neue", Helvetica, Arial, sans-serif; font-weight: 400; }
+.log-card h3 { margin: 0 0 8px; font-size: 1.25rem; font-weight: 400; }
 .log-card img { border-radius: 6px; margin-bottom: 8px; display: block; }
 .empty { color: var(--muted); }
 
@@ -373,7 +366,6 @@ legend {
 }
 .field { display: flex; flex-direction: column; gap: 6px; margin-bottom: 12px; }
 .field > span, .check span {
-  font-family: "Segoe UI", "Helvetica Neue", Helvetica, Arial, sans-serif;
   font-size: 11px;
   letter-spacing: 0.12em;
   text-transform: uppercase;

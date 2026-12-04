@@ -128,7 +128,6 @@ Leg ids already on the route can be updated. The route page can also add or remo
 - `astro` — pages, on-demand routes, no client JavaScript on the public site.
 - `@astrojs/netlify` — turns those routes into Netlify Functions and is the supported way to run Astro on Netlify.
 - `@netlify/blobs` — the two stores above.
-- `@fontsource/barlow-condensed` — the condensed headings, self-hosted, so the page does not call a font CDN.
 - `us-atlas`, `topojson-client`, `d3-geo` (dev) — Census state shapes and an Albers projection. `npm run map` writes `src/data/us-map.ts`. The site does not ship those libraries to the browser.
 - `typescript`, `@astrojs/check`, `tsx` (dev) — `astro check`, `tsc`, and the test runner.
 

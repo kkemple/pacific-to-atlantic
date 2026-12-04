@@ -23,8 +23,7 @@ const fuelLines = nights.flatMap((night) => {
   <article class="leg-card bike">
     <h3>{bike.year} {bike.name}</h3>
     <p>
-      {bike.engine}, {bike.displacementCuIn} cu in, {bike.horsepower}, {bike.torque}.
-      {bike.weightLb} lb {bike.weightNote.toLowerCase()}.
+      {bike.engine}, {bike.displacementCuIn} cu in, {bike.horsepower}, {bike.torque}. {bike.weightLb} lb {bike.weightNote.toLowerCase()}.
       Tank {bike.tankGallons} gal. {bike.mpg} mpg.
     </p>
     <p>Safe range {bike.safeRangeMiles} miles.</p>
