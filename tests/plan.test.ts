@@ -54,14 +54,16 @@ test("trip milestones are Ship, Depart, and Home", () => {
   assert.deepEqual(labels, ["Ship", "Depart", "Home"]);
 });
 
-test("published dates and hotels cover every night from the fly-in through home", () => {
+test("published dates and hotels cover every night from pickup through home", () => {
   assert.deepEqual(anchors, {
     ship: "2027-05-17",
-    flySfo: "2027-06-05",
     departSanFrancisco: "2027-06-06",
     home: "2027-06-27",
   });
-  let cursor: string = anchors.flySfo;
+  const first = nights[0];
+  if (!first) throw new Error("missing first night");
+  assert.equal(first.from, "2027-06-05");
+  let cursor: string = first.from;
   for (const night of nights) {
     assert.equal(night.from, cursor);
     assert.ok(night.hotel.length > 0);

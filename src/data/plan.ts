@@ -70,7 +70,6 @@ export function fuelForRide(id: string): FuelLine | null {
 
 export const anchors = {
   ship: "2027-05-17",
-  flySfo: "2027-06-05",
   departSanFrancisco: "2027-06-06",
   home: "2027-06-27",
 } as const;
