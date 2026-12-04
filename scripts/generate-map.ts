@@ -1,4 +1,5 @@
 import { readFileSync, writeFileSync } from "node:fs";
+import { pathToFileURL } from "node:url";
 import { feature } from "topojson-client";
 import { geoAlbers, geoPath } from "d3-geo";
 import type { FeatureCollection } from "geojson";
@@ -101,10 +102,16 @@ export const statePaths: { id: string; d: string }[] = ${JSON.stringify(states)}
 export const mapCities: MapCity[] = ${JSON.stringify(cities, null, 2)};
 `;
 
-writeFileSync(new URL("../src/data/us-map.ts", import.meta.url), body);
-console.log(`Wrote ${states.length} states and ${cities.length} cities.`);
-for (const city of cities) {
-  console.log(`${city.id}\t${city.x}\t${city.y}`);
+export function renderMapModule(): string {
+  return body;
+}
+
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+  writeFileSync(new URL("../src/data/us-map.ts", import.meta.url), body);
+  console.log(`Wrote ${states.length} states and ${cities.length} cities.`);
+  for (const city of cities) {
+    console.log(`${city.id}\t${city.x}\t${city.y}`);
+  }
 }
 
 function isStatesTopology(value: unknown): value is Topology<{ states: GeometryCollection }> {
