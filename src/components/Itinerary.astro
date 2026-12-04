@@ -1,63 +1,56 @@
 ---
-import { anchors, bike, formatNightSpan, formatPlanDate, fuelForRide, FUEL_PRICE_SOURCE, FUEL_PRICE_WEEK, nights } from "../data/plan";
-import { formatMiles } from "../lib/format";
-import { formatCents } from "../lib/range";
+import { bike as bikeFacts, FUEL_PRICE_SOURCE, FUEL_PRICE_WEEK, formatPlanDate } from "../data/plan";
+import type { DayPlan } from "../lib/itinerary";
 
-const fuelLines = nights.flatMap((night) => {
-  if (!night.rideId) return [];
-  const fuel = fuelForRide(night.rideId);
-  return fuel ? [fuel] : [];
-});
+interface Props {
+  plans: DayPlan[];
+  bike: typeof bikeFacts;
+}
+
+const { plans, bike } = Astro.props;
+const longDays = plans.filter((plan) => plan.fuelText?.includes("fuel stop")).length;
 ---
 
-<section id="itinerary" class="itinerary">
+<section id="itinerary">
   <div class="section-head">
-    <h2>Dates</h2>
+    <h2>Itinerary</h2>
+    <p class="section-meta">{plans.length} nights</p>
   </div>
-  <ul class="anchors">
-    <li>Bike ships {formatPlanDate(anchors.ship)}</li>
-    <li>Fly to SFO {formatPlanDate(anchors.flySfo)}</li>
-    <li>Depart San Francisco {formatPlanDate(anchors.departSanFrancisco)}</li>
-    <li>Home {formatPlanDate(anchors.home)}</li>
-  </ul>
-  <article class="leg-card bike">
-    <h3>{bike.year} {bike.name}</h3>
-    <p>
-      {bike.engine}, {bike.displacementCuIn} cu in, {bike.horsepower}, {bike.torque}. {bike.weightLb} lb {bike.weightNote.toLowerCase()}.
-      Tank {bike.tankGallons} gal. {bike.mpg} mpg.
-    </p>
-    <p>Safe range {bike.safeRangeMiles} miles.</p>
-    <p><a href={bike.sourceUrl}>Harley-Davidson</a></p>
-  </article>
-  <ol class="nights">
+  <ol class="days">
     {
-      nights.map((night) => {
-        const fuel = night.rideId ? fuelForRide(night.rideId) : null;
-        return (
-          <li class="night">
-            <article class="leg-card">
-              <h3>{night.town}</h3>
-              <p class="miles">{formatNightSpan(night.from, night.through)}</p>
-              <p>
-                <a href={night.url}>{night.hotel}</a>
-              </p>
-              {night.parking && <p class="road">{night.parking}</p>}
-              {fuel && (
-                <p class="road">
-                  {formatMiles(fuel.miles)} mi · {fuel.gallons.toFixed(1)} gal · {formatCents(fuel.costCents)} at the {fuel.region} regular average
-                  {fuel.overRange
-                    ? ` · ${fuel.stops} fuel ${fuel.stops === 1 ? "stop" : "stops"} (longer than the ${bike.safeRangeMiles}-mile safe range)`
-                    : " · inside the safe range"}
-                </p>
-              )}
-            </article>
-          </li>
-        );
-      })
+      plans.map((plan) => (
+        <li class:list={["day", { "work-week": plan.workWeek }]}>
+          <p class="day-date">{plan.dateLabel}</p>
+          <div>
+            <h3>
+              {plan.route}
+              {plan.workWeek && <span class="week-label">Work week{plan.stayText ? ` · ${plan.stayText}` : ""}</span>}
+            </h3>
+            <p class="day-meta">
+              {plan.milesLabel && <span>{plan.milesLabel}</span>}
+              {plan.statusText && <span class:list={["day-status", plan.status]}>{plan.milesLabel ? " · " : ""}{plan.statusText}</span>}
+            </p>
+            <p class="day-stay">
+              <a href={plan.hotelUrl}>{plan.hotel}</a>
+              {plan.parking && <span> · {plan.parking}</span>}
+            </p>
+            {plan.fuelText && <p class="day-fuel">{plan.fuelText}</p>}
+            {plan.roadNote && <p class="day-note">{plan.roadNote}</p>}
+          </div>
+        </li>
+      ))
     }
   </ol>
   <p class="hint">
     <a href={FUEL_PRICE_SOURCE}>EIA regular gasoline</a>, week of {formatPlanDate(FUEL_PRICE_WEEK)}.
-    {fuelLines.filter((line) => line.overRange).length} riding days are longer than the {bike.safeRangeMiles}-mile safe range.
+    {longDays} riding days need a fuel stop.
+  </p>
+</section>
+<section id="bike">
+  <h2>The bike</h2>
+  <p>
+    {bike.year} {bike.name}. {bike.engine}, {bike.displacementCuIn} cu in, {bike.horsepower}, {bike.torque}. {bike.weightLb} lb {bike.weightNote.toLowerCase()}.
+    Tank {bike.tankGallons} gal. {bike.mpg} mpg. Safe range {bike.safeRangeMiles} miles.
+    <a href={bike.sourceUrl}>Harley-Davidson</a>
   </p>
 </section>

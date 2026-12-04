@@ -2,18 +2,29 @@
 export const prerender = false;
 
 import Itinerary from "../components/Itinerary.astro";
-import LegList from "../components/LegList.astro";
-import Readout from "../components/Readout.astro";
 import RideLog from "../components/RideLog.astro";
 import RouteMap from "../components/RouteMap.astro";
-import Stats from "../components/Stats.astro";
 import Base from "../layouts/Base.astro";
+import { anchors, bike, formatPlanDate } from "../data/plan";
+import { dayPlans, progressLine, tripMoment } from "../lib/itinerary";
 import { loadPublicView } from "../server/data";
 
 const view = await loadPublicView(new Date());
 Astro.response.headers.set("Cache-Control", "public, max-age=0, must-revalidate");
 Astro.response.headers.set("CDN-Cache-Control", "public, max-age=0, must-revalidate");
 
+const plans = dayPlans(view.legs);
+const moment = tripMoment(new Date(), plans, view.legs, view.totalMiles);
+const progress = moment.plannedMiles === 0 ? 0 : Math.round((moment.riddenMiles / moment.plannedMiles) * 100);
+const mileLine = progressLine({
+  riddenMiles: moment.riddenMiles,
+  enteredMiles: view.milesEntered,
+  plannedMiles: moment.plannedMiles,
+  bookedOrDone: view.bookedOrDone,
+  rideCount: view.rideCount,
+  workCount: view.workCount,
+  planningPercent: view.planningPercent,
+});
 const workWeekPlaces = view.legs.filter((leg) => leg.workWeek).map((leg) => leg.toPlace);
 ---
 
@@ -22,16 +33,31 @@ const workWeekPlaces = view.legs.filter((leg) => leg.workWeek).map((leg) => leg.
   description="Spring 2027 motorcycle ride from San Francisco to Virginia Beach."
 >
   <main class="wrap">
-    <header>
-      <p class="eyebrow">{view.seasonLabel} · {view.routeLabel}</p>
+    <header class="hero">
+      <p class="eyebrow">{view.seasonLabel} · {view.departureLabel} · {view.routeLabel}</p>
       <h1>{view.title}</h1>
       <p class="dek">{view.dek}</p>
+      <p class="kicker">{moment.kicker}</p>
+      <p class="headline">{moment.headline}</p>
+      <p class="detail">{moment.detail}</p>
+      <p class="anchors-line">
+        Ship {formatPlanDate(anchors.ship)}. Fly to SFO {formatPlanDate(anchors.flySfo)}. Depart {formatPlanDate(anchors.departSanFrancisco)}. Home {formatPlanDate(anchors.home)}.
+      </p>
+      <p class="progress-label">
+        {mileLine}
+      </p>
+      {
+        moment.plannedMiles > 0 && (
+          <progress class="miles-progress" max={moment.plannedMiles} value={moment.riddenMiles}>
+            {progress} percent of planned miles ridden
+          </progress>
+        )
+      }
     </header>
-    <RouteMap segments={view.segments} workWeekPlaces={workWeekPlaces} />
-    <Stats view={view} />
-    <Itinerary />
-    <LegList legs={view.legs} rideCount={view.rideCount} workCount={view.workCount} />
-    <Readout view={view} />
+    <div class="stage">
+      <RouteMap segments={view.segments} workWeekPlaces={workWeekPlaces} />
+      <Itinerary plans={plans} bike={bike} />
+    </div>
     <RideLog logs={view.logs} />
   </main>
 </Base>

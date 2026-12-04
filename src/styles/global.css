@@ -25,7 +25,7 @@
   --button-bg: var(--sunset);
   --button-ink: var(--asphalt);
   --map-fill: #2a241f;
-  --map-line: #4a3e34;
+  --map-line: #8a7360;
   --error-bg: #3a221c;
   --error-ink: #f6d2c4;
   color: var(--ink);
@@ -57,7 +57,7 @@
     --button-bg: var(--asphalt);
     --button-ink: #f4f6f8;
     --map-fill: #e7d3b8;
-    --map-line: #c4a88a;
+    --map-line: #6e5340;
     --error-bg: #f6e0d6;
     --error-ink: #8e3c10;
   }
@@ -77,9 +77,132 @@ a { color: var(--link); }
 img { max-width: 100%; height: auto; }
 
 .wrap {
-  width: min(680px, 100%);
+  width: min(1180px, 100%);
   margin: 0 auto;
-  padding: 32px 18px 64px;
+  padding: 28px 16px 64px;
+}
+
+.hero .kicker {
+  margin: 22px 0 0;
+  font-size: 11px;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.hero .headline {
+  margin: 2px 0 0;
+  font-size: clamp(2rem, 6vw, 3rem);
+  font-weight: 700;
+  letter-spacing: -0.03em;
+  line-height: 1.05;
+}
+
+.hero .detail,
+.hero .anchors-line,
+.hero .progress-label {
+  margin: 8px 0 0;
+}
+
+.miles-progress {
+  display: block;
+  width: 100%;
+  height: 8px;
+  margin-top: 10px;
+  border: 1px solid var(--line);
+  border-radius: 99px;
+  background: var(--track);
+  color: var(--bar);
+}
+
+.miles-progress::-webkit-progress-bar {
+  background: var(--track);
+  border-radius: 99px;
+}
+
+.miles-progress::-webkit-progress-value {
+  background: var(--bar);
+  border-radius: 99px;
+}
+
+.miles-progress::-moz-progress-bar {
+  background: var(--bar);
+  border-radius: 99px;
+}
+
+.stage { display: block; }
+
+@media (min-width: 960px) {
+  .stage {
+    display: grid;
+    grid-template-columns: minmax(0, 1.25fr) minmax(320px, 0.9fr);
+    gap: 32px;
+    align-items: start;
+  }
+
+  .map-panel {
+    position: sticky;
+    top: 12px;
+  }
+}
+
+.days {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.day {
+  display: grid;
+  grid-template-columns: minmax(8.5rem, 11rem) 1fr;
+  gap: 4px 18px;
+  padding: 14px 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.day-date {
+  margin: 2px 0 0;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.day h3 {
+  margin: 0;
+  font-size: 1.15rem;
+  line-height: 1.2;
+  font-weight: 700;
+}
+
+.week-label {
+  margin-left: 8px;
+  color: var(--link);
+  font-size: 0.72rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  font-weight: 400;
+}
+
+.day-meta,
+.day-stay,
+.day-fuel,
+.day-note {
+  margin: 4px 0 0;
+}
+
+.day-meta,
+.day-fuel,
+.day-note { color: var(--muted); }
+
+.day.work-week { box-shadow: inset 3px 0 0 var(--link); }
+
+.day-status { font-weight: 700; }
+.day-status.ridden { color: var(--ridden); }
+.day-status.booked { color: var(--booked); }
+.day-status.planned,
+.day-status.not-started { color: var(--muted); }
+
+@media (max-width: 560px) {
+  .day { grid-template-columns: 1fr; gap: 2px; }
 }
 
 .eyebrow {
@@ -90,7 +213,7 @@ img { max-width: 100%; height: auto; }
   color: var(--muted);
 }
 
-h1, h2, .stat-value, .marker.num, legend, .readout strong {
+h1, h2, legend {
   font-weight: 700;
   letter-spacing: -0.03em;
 }
@@ -133,7 +256,7 @@ h2 {
 
 .map-panel svg { display: block; width: 100%; height: auto; }
 
-.state { fill: var(--map-fill); stroke: var(--map-line); stroke-width: 0.8; }
+.state { fill: var(--map-fill); stroke: var(--map-line); stroke-width: 1; }
 
 .route-line { fill: none; stroke-width: 3.2; stroke-linecap: round; }
 .route-line.ridden { stroke: var(--ridden); }
@@ -175,61 +298,11 @@ h2 {
 }
 .swatch.work { width: 10px; height: 10px; border-radius: 2px; background: var(--work); }
 
-.stats {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 10px;
-  margin-top: 12px;
-}
-
-.stat {
-  background: var(--card);
-  border: 1px solid var(--line);
-  border-radius: 6px;
-  padding: 14px 14px 12px;
-  min-height: 132px;
-}
-
-.label, .section-meta, .miles, .status, .road-label {
+.section-meta, .miles {
   font-variant-numeric: tabular-nums;
   letter-spacing: 0.12em;
   text-transform: uppercase;
 }
-
-.label {
-  margin: 0;
-  font-size: 11px;
-  color: var(--muted);
-}
-
-.stat-value {
-  margin: 6px 0 4px;
-  font-size: 2.75rem;
-  line-height: 1.05;
-  font-variant-numeric: tabular-nums;
-}
-
-.stat-value .of { font-size: 1.4rem; color: var(--muted); }
-
-.stat-text { font-size: 1.7rem; line-height: 1.1; }
-
-.sub {
-  margin: 0;
-  color: var(--muted);
-  font-size: 14px;
-}
-
-.track {
-  margin-top: 12px;
-  height: 6px;
-  background: var(--track);
-  border-radius: 99px;
-  overflow: hidden;
-}
-
-.track > span { display: block; height: 100%; background: var(--muted); }
-.track.planning > span { background: var(--bar); }
-.track.booked > span { background: var(--link); }
 
 .section-head {
   display: flex;
@@ -242,44 +315,6 @@ h2 {
 .section-meta { margin: 0; font-size: 11px; color: var(--muted); text-align: right; }
 
 .legs { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 12px; }
-
-.leg { display: grid; grid-template-columns: 36px 1fr; gap: 8px; }
-
-.rail { position: relative; }
-.rail::before {
-  content: "";
-  position: absolute;
-  left: 15px;
-  top: 0;
-  bottom: -12px;
-  width: 2px;
-  background: repeating-linear-gradient(to bottom, var(--link) 0 8px, transparent 8px 14px);
-  animation: centerline 0.9s linear infinite;
-}
-.leg:first-child .rail::before { top: 18px; }
-.leg:last-child .rail::before { bottom: auto; height: 18px; }
-
-.marker {
-  position: relative;
-  z-index: 1;
-  width: 32px;
-  height: 32px;
-  display: grid;
-  place-items: center;
-}
-.marker.num {
-  background: var(--link);
-  color: var(--on-accent);
-  border-radius: 50%;
-  font-size: 16px;
-}
-.marker.sq {
-  width: 18px;
-  height: 18px;
-  margin: 7px;
-  background: var(--work);
-  border-radius: 3px;
-}
 
 .leg-card {
   background: var(--soft);
@@ -294,43 +329,7 @@ h2 {
   font-weight: 400;
 }
 
-.leg-meta { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 10px; }
-
 .miles { margin: 0; font-size: 12px; color: var(--muted); }
-
-.badge {
-  border: 1px solid var(--link);
-  color: var(--link);
-  border-radius: 999px;
-  padding: 2px 7px;
-  font-size: 10px;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-}
-
-.status {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  margin: 0;
-  border: 1px solid var(--line);
-  background: var(--card);
-  border-radius: 4px;
-  padding: 8px 10px;
-  font-size: 12px;
-}
-.status.ridden { color: var(--ridden); }
-.status.booked { color: var(--booked); }
-.status.planned { color: var(--planned); }
-.status.not-started { color: var(--not-started); }
-
-.dot { width: 8px; height: 8px; border-radius: 50%; background: currentColor; }
-.status.not-started .dot { background: transparent; box-shadow: inset 0 0 0 1.5px currentColor; }
-
-.road { margin: 10px 0 0; color: var(--ink); font-size: 15px; }
-
-.readout p { margin: 6px 0; }
-.readout strong { font-size: 1.75rem; line-height: 1.1; font-weight: 400; }
 
 .log-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 12px; }
 .log-card { background: var(--card); border: 1px solid var(--line); border-radius: 6px; padding: 14px; }
@@ -416,18 +415,9 @@ button, .button {
 }
 .ok { color: var(--ridden); }
 .row-card { border-top: 1px solid var(--line); padding-top: 12px; margin-top: 12px; }
-.itinerary { margin-top: 28px; }
-.anchors { margin: 8px 0 16px; padding-left: 1.1rem; }
-.anchors li { margin: 4px 0; }
-.nights { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 12px; }
-.bike { margin-bottom: 16px; }
 .leg-card a { text-decoration-thickness: 1px; text-underline-offset: 3px; }
 .login { max-width: 420px; }
 :focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
-
-@keyframes centerline {
-  to { background-position: 0 14px; }
-}
 
 @media (prefers-reduced-motion: reduce) {
   *,
@@ -441,7 +431,7 @@ button, .button {
 }
 
 @media (max-width: 520px) {
-  .stat-value { font-size: 2.2rem; }
+  h1 { font-size: 1.85rem; }
   .section-head { align-items: flex-start; flex-direction: column; }
   .section-meta { text-align: left; }
 }

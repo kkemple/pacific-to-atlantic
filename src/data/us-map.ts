@@ -110,9 +110,9 @@ export const mapCities: MapCity[] = [
     "name": "Lewisburg",
     "x": 487.2,
     "y": 194.1,
-    "dx": 0,
-    "dy": -14,
-    "anchor": "middle"
+    "dx": 8,
+    "dy": -16,
+    "anchor": "start"
   },
   {
     "id": "virginia-beach",
