@@ -21,6 +21,7 @@ type Ruleset = {
   target: string;
   conditions?: { ref_name?: RefName };
   bypass_actors?: BypassActor[];
+  bypass_count?: number;
   rules?: Rule[];
 };
 type FetchInit = { method?: string; body?: string; headers?: Record<string, string> };
@@ -185,8 +186,9 @@ export function evaluate(defaultBranch: string, jobs: string[], rulesets: Rulese
   const targeting = rulesets.filter((ruleset) => targetsDefault(ruleset, defaultBranch));
   if (targeting.length === 0) reasons.push(`no active ruleset targets ${defaultBranch || "the default branch"}`);
   for (const ruleset of targeting) {
-    if (!Array.isArray(ruleset.bypass_actors)) reasons.push("bypass_actors was not returned");
-    else if (ruleset.bypass_actors.length > 0) reasons.push("bypass actor is present");
+    const count = bypassCount(ruleset);
+    if (count === undefined) reasons.push("bypass_actors was not returned");
+    else if (count > 0) reasons.push("bypass actor is present");
   }
   const hasPullRequest = branchRules.some((rule) => rule.type === "pull_request");
   if (!hasPullRequest) reasons.push("pull_request rule is missing");
@@ -269,7 +271,13 @@ async function ghPages(env: NodeJS.ProcessEnv, fetchImpl: FetchLike, pathname: s
   throw new Error(`${pathname} did not finish paging`);
 }
 
-async function bypassActorsByRuleset(env: NodeJS.ProcessEnv, fetchImpl: FetchLike, owner: string, repo: string): Promise<Map<number, BypassActor[]>> {
+function bypassCount(ruleset: Ruleset): number | undefined {
+  if (typeof ruleset.bypass_count === "number") return ruleset.bypass_count;
+  if (Array.isArray(ruleset.bypass_actors)) return ruleset.bypass_actors.length;
+  return undefined;
+}
+
+async function bypassActorsByRuleset(env: NodeJS.ProcessEnv, fetchImpl: FetchLike, owner: string, repo: string): Promise<Map<number, number>> {
   const { request } = github(env, fetchImpl);
   const parsed = asObject(await request("/graphql", {
     method: "POST",
@@ -288,7 +296,7 @@ async function bypassActorsByRuleset(env: NodeJS.ProcessEnv, fetchImpl: FetchLik
   const nodes = connection ? field(connection, "nodes") : undefined;
   if (!pageInfo || !Array.isArray(nodes)) throw new Error("graphql rulesets were not returned");
   if (field(pageInfo, "hasNextPage") === true) throw new Error("ruleset bypass query did not finish paging");
-  const counts = new Map<number, BypassActor[]>();
+  const counts = new Map<number, number>();
   for (const node of nodes) {
     if (!node || typeof node !== "object") throw new Error("bypass actors were not returned");
     const databaseId = fieldNumber(node, "databaseId");
@@ -297,11 +305,7 @@ async function bypassActorsByRuleset(env: NodeJS.ProcessEnv, fetchImpl: FetchLik
     if (databaseId === undefined || totalCount === undefined) {
       throw new Error("bypass actors were not returned");
     }
-    const actors: BypassActor[] = [];
-    for (let index = 0; index < totalCount; index += 1) {
-      actors.push({ actor_id: index, actor_type: "reported", bypass_mode: "always" });
-    }
-    counts.set(databaseId, actors);
+    counts.set(databaseId, totalCount);
   }
   return counts;
 }
@@ -339,9 +343,10 @@ async function loadRules(env: NodeJS.ProcessEnv, fetchImpl: FetchLike) {
     const counts = await bypassActorsByRuleset(env, fetchImpl, owner, repo);
     for (const ruleset of rulesets) {
       if (Array.isArray(ruleset.bypass_actors)) continue;
-      const actors = counts.get(ruleset.id || 0);
-      if (!actors) throw new Error(`bypass actors were not returned for ruleset ${ruleset.id}`);
-      ruleset.bypass_actors = actors;
+      if (ruleset.id === undefined) throw new Error("bypass actors were not returned for ruleset");
+      const count = counts.get(ruleset.id);
+      if (count === undefined) throw new Error(`bypass actors were not returned for ruleset ${ruleset.id}`);
+      ruleset.bypass_count = count;
     }
   }
   const rawBranchRules = await ghPages(

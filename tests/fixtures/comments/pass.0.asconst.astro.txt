@@ -1,0 +1,4 @@
+---
+const nav = ["a"] as const;
+---
+<p>{nav[0]}</p>

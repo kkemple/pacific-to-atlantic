@@ -41,7 +41,7 @@ function response(status: number, body: unknown) {
   };
 }
 
-function liveFetch(totalCount: number | undefined, options: { status?: number; graphqlErrors?: boolean } = {}) {
+function liveFetch(totalCount: number | undefined, options: { status?: number; graphqlErrors?: boolean; hasNextPage?: boolean } = {}) {
   const ruleset = {
     id: 7,
     enforcement: "active",
@@ -72,7 +72,7 @@ function liveFetch(totalCount: number | undefined, options: { status?: number; g
         data: {
           repository: {
             rulesets: {
-              pageInfo: { hasNextPage: false },
+              pageInfo: { hasNextPage: options.hasNextPage === true },
               nodes: [{ databaseId: 7, bypassActors }],
             },
           },
@@ -105,6 +105,13 @@ test("a non-2xx response fails", async () => {
 
 test("a missing token fails", async () => {
   await assert.rejects(() => checkRules({ GITHUB_REPOSITORY: "o/r" }, liveFetch(0), jobs), /GITHUB_TOKEN is missing/);
+});
+
+test("graphql fallback with another ruleset page fails", async () => {
+  await assert.rejects(
+    () => checkRules(env, liveFetch(0, { hasNextPage: true }), jobs),
+    /ruleset bypass query did not finish paging/,
+  );
 });
 
 test("graphql errors fail", async () => {

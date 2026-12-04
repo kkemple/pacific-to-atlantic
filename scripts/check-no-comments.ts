@@ -2,6 +2,7 @@ import { parse } from "@astrojs/compiler-rs";
 import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import path from "node:path";
+import { pathToFileURL } from "node:url";
 import ts from "typescript";
 
 const locks = new Set([
@@ -639,6 +640,298 @@ function walkAst(node: object | null | undefined, visit: (node: object) => void)
   }
 }
 
+const knownAstroKinds = new Set([
+  "ArrayExpression",
+  "ArrayPattern",
+  "ArrowFunctionExpression",
+  "AssignmentExpression",
+  "AssignmentPattern",
+  "AstroComment",
+  "AstroDoctype",
+  "AstroFrontmatter",
+  "AstroRoot",
+  "AstroScript",
+  "AwaitExpression",
+  "BinaryExpression",
+  "Block",
+  "BlockStatement",
+  "BreakStatement",
+  "CallExpression",
+  "CatchClause",
+  "ChainExpression",
+  "ClassBody",
+  "ClassDeclaration",
+  "ClassExpression",
+  "ConditionalExpression",
+  "ContinueStatement",
+  "DebuggerStatement",
+  "Decorator",
+  "DoWhileStatement",
+  "EmptyStatement",
+  "ExportAllDeclaration",
+  "ExportDefaultDeclaration",
+  "ExportNamedDeclaration",
+  "ExportSpecifier",
+  "ExpressionStatement",
+  "ForInStatement",
+  "ForOfStatement",
+  "ForStatement",
+  "FunctionDeclaration",
+  "FunctionExpression",
+  "Identifier",
+  "IfStatement",
+  "ImportDeclaration",
+  "ImportDefaultSpecifier",
+  "ImportExpression",
+  "ImportNamespaceSpecifier",
+  "ImportSpecifier",
+  "JSXAttribute",
+  "JSXClosingElement",
+  "JSXClosingFragment",
+  "JSXElement",
+  "JSXEmptyExpression",
+  "JSXExpressionContainer",
+  "JSXFragment",
+  "JSXIdentifier",
+  "JSXMemberExpression",
+  "JSXNamespacedName",
+  "JSXOpeningElement",
+  "JSXOpeningFragment",
+  "JSXSpreadAttribute",
+  "JSXSpreadChild",
+  "JSXText",
+  "LabeledStatement",
+  "Line",
+  "Literal",
+  "LogicalExpression",
+  "MemberExpression",
+  "MetaProperty",
+  "MethodDefinition",
+  "NewExpression",
+  "ObjectExpression",
+  "ObjectPattern",
+  "ParenthesizedExpression",
+  "PrivateIdentifier",
+  "Program",
+  "Property",
+  "PropertyDefinition",
+  "RestElement",
+  "ReturnStatement",
+  "SequenceExpression",
+  "SpreadElement",
+  "StaticBlock",
+  "Super",
+  "SwitchCase",
+  "SwitchStatement",
+  "TSAnyKeyword",
+  "TSArrayType",
+  "TSAsExpression",
+  "TSBigIntKeyword",
+  "TSBooleanKeyword",
+  "TSCallSignatureDeclaration",
+  "TSConditionalType",
+  "TSConstructorType",
+  "TSConstructSignatureDeclaration",
+  "TSEnumBody",
+  "TSEnumDeclaration",
+  "TSEnumMember",
+  "TSFunctionType",
+  "TSImportType",
+  "TSIndexedAccessType",
+  "TSIndexSignature",
+  "TSInferType",
+  "TSInstantiationExpression",
+  "TSInterfaceBody",
+  "TSInterfaceDeclaration",
+  "TSIntersectionType",
+  "TSIntrinsicKeyword",
+  "TSLiteralType",
+  "TSMappedType",
+  "TSMethodSignature",
+  "TSModuleBlock",
+  "TSModuleDeclaration",
+  "TSNamedTupleMember",
+  "TSNeverKeyword",
+  "TSNonNullExpression",
+  "TSNullKeyword",
+  "TSNumberKeyword",
+  "TSObjectKeyword",
+  "TSOptionalType",
+  "TSParameterProperty",
+  "TSPropertySignature",
+  "TSQualifiedName",
+  "TSRestType",
+  "TSSatisfiesExpression",
+  "TSStringKeyword",
+  "TSSymbolKeyword",
+  "TSTemplateLiteralType",
+  "TSThisType",
+  "TSTupleType",
+  "TSTypeAliasDeclaration",
+  "TSTypeAnnotation",
+  "TSTypeAssertion",
+  "TSTypeLiteral",
+  "TSTypeOperator",
+  "TSTypeParameter",
+  "TSTypeParameterDeclaration",
+  "TSTypeParameterInstantiation",
+  "TSTypePredicate",
+  "TSTypeQuery",
+  "TSTypeReference",
+  "TSUndefinedKeyword",
+  "TSUnionType",
+  "TSUnknownKeyword",
+  "TSVoidKeyword",
+  "TaggedTemplateExpression",
+  "TemplateElement",
+  "TemplateLiteral",
+  "ThisExpression",
+  "ThrowStatement",
+  "TryStatement",
+  "UnaryExpression",
+  "UpdateExpression",
+  "VariableDeclaration",
+  "VariableDeclarator",
+  "WhileStatement",
+  "YieldExpression",
+]);
+
+function reportAt(text: string, node: object, report: (line: number) => void) {
+  const start = numberField(node, "start");
+  report(start === undefined ? 1 : lineAt(text, start));
+}
+
+function isConstAssertion(node: object): boolean {
+  const typeAnnotation = objectField(node, "typeAnnotation");
+  if (!typeAnnotation || stringField(typeAnnotation, "type") !== "TSTypeReference") return false;
+  const typeName = objectField(typeAnnotation, "typeName");
+  if (!typeName || stringField(typeName, "name") !== "const") return false;
+  if (!Object.hasOwn(typeAnnotation, "typeArguments")) return false;
+  const args = Object.getOwnPropertyDescriptor(typeAnnotation, "typeArguments")?.value;
+  return args === null || args === undefined;
+}
+
+function scanCssComments(text: string, start: number, end: number, report: (line: number) => void) {
+  let i = start;
+  let line = lineAt(text, start);
+  let quote = "";
+  while (i < end) {
+    const c = text[i];
+    if (c === "\n") {
+      line += 1;
+      i += 1;
+      continue;
+    }
+    if (quote) {
+      if (c === "\\" && quote === "\"") {
+        i += 2;
+        continue;
+      }
+      if (c === quote) quote = "";
+      i += 1;
+      continue;
+    }
+    if (c === "\"" || c === "'") {
+      quote = c;
+      i += 1;
+      continue;
+    }
+    if (c === "/" && text[i + 1] === "*") {
+      report(line);
+      i += 2;
+      while (i < end && !(text[i] === "*" && text[i + 1] === "/")) {
+        if (text[i] === "\n") line += 1;
+        i += 1;
+      }
+      i += i < end ? 2 : 0;
+      continue;
+    }
+    if (text.startsWith("<!--", i)) {
+      report(line);
+      const stop = text.indexOf("-->", i + 4);
+      const limit = stop === -1 || stop > end ? end : stop + 3;
+      while (i < limit) {
+        if (text[i] === "\n") line += 1;
+        i += 1;
+      }
+      continue;
+    }
+    i += 1;
+  }
+}
+
+export function reportAstroNode(text: string, node: object, report: (line: number) => void) {
+  const type = stringField(node, "type");
+  if (type === undefined || knownAstroKinds.has(type) === false) {
+    reportAt(text, node, report);
+    return;
+  }
+  if (type === "Line") {
+    reportAt(text, node, report);
+    return;
+  }
+  if (type === "Block") {
+    reportAt(text, node, report);
+    return;
+  }
+  if (type === "AstroComment") {
+    reportAt(text, node, report);
+    return;
+  }
+  if (type === "TSTypeAssertion") {
+    reportAt(text, node, report);
+    return;
+  }
+  if (type === "TSNonNullExpression") {
+    reportAt(text, node, report);
+    return;
+  }
+  if (type === "TSAnyKeyword") {
+    reportAt(text, node, report);
+    return;
+  }
+  if (type === "TSAsExpression") {
+    if (isConstAssertion(node) === false) reportAt(text, node, report);
+    return;
+  }
+  if (type === "JSXExpressionContainer" || type === "JSXSpreadAttribute" || type === "JSXSpreadChild") {
+    const start = numberField(node, "start");
+    const end = numberField(node, "end");
+    if (start !== undefined && end !== undefined) scanSlice(text, start, end, (line = 0) => report(line), ts.ScriptKind.TSX);
+    return;
+  }
+  if (type === "JSXElement") {
+    const opening = objectField(node, "openingElement");
+    const nameNode = opening && objectField(opening, "name");
+    const tag = nameNode && stringField(nameNode, "name");
+    const openStart = opening && numberField(opening, "start");
+    const openEnd = opening && numberField(opening, "end");
+    const closing = objectField(node, "closingElement");
+    const closeStart = closing && numberField(closing, "start");
+    const raw = openStart !== undefined && openEnd !== undefined ? text.slice(openStart, openEnd) : "";
+    if (openEnd !== undefined && closeStart !== undefined && closeStart >= openEnd) {
+      if (tag === "style") scanCssComments(text, openEnd, closeStart, report);
+      if (raw.includes("is:raw")) {
+        const body = text.slice(openEnd, closeStart);
+        const at = body.indexOf("<!--");
+        if (at >= 0) report(lineAt(text, openEnd + at));
+      }
+    }
+    return;
+  }
+  if (type === "JSXAttribute") {
+    const nameNode = objectField(node, "name");
+    const attr = nameNode && stringField(nameNode, "name");
+    const start = numberField(node, "start");
+    const end = numberField(node, "end");
+    if (attr === "set:html" && start !== undefined && end !== undefined) {
+      const value = text.slice(start, end);
+      const at = value.indexOf("<!--");
+      if (at >= 0) report(lineAt(text, start + at));
+    }
+  }
+}
+
 function scanAstro(text = "", report = (line = 0) => { void line; }) {
   let parsed;
   try {
@@ -648,64 +941,13 @@ function scanAstro(text = "", report = (line = 0) => { void line; }) {
     return;
   }
   for (const diagnostic of parsed.diagnostics) {
-    if (diagnostic.severity !== "error") continue;
-    const label = diagnostic.labels[0];
-    report(label && typeof label.line === "number" ? label.line : 1);
+    if (diagnostic.severity === "error") {
+      const label = diagnostic.labels[0];
+      report(label && typeof label.line === "number" ? label.line : 1);
+    }
   }
   walkAst(parsed.ast, (node) => {
-    const type = stringField(node, "type");
-    const nodeStart = numberField(node, "start");
-    const nodeEnd = numberField(node, "end");
-    if (type === "AstroFrontmatter" && nodeStart !== undefined && nodeEnd !== undefined) {
-      let start = nodeStart;
-      let end = nodeEnd;
-      if (text.startsWith("---", start)) {
-        const nl = text.indexOf("\n", start);
-        if (nl >= 0 && nl < end) start = nl + 1;
-      }
-      const closing = text.lastIndexOf("---", Math.max(start, end - 1));
-      if (closing >= start && closing < end) end = closing;
-      scanSlice(text, start, end, report, ts.ScriptKind.TS);
-    } else if (type === "AstroScript" && nodeStart !== undefined && nodeEnd !== undefined) {
-      const raw = text.slice(nodeStart, nodeEnd);
-      const open = raw.indexOf(">");
-      const close = raw.lastIndexOf("</");
-      if (open >= 0 && close > open) {
-        scanSlice(text, nodeStart + open + 1, nodeStart + close, report, scriptKindFromOpen(raw.slice(0, open + 1)));
-      }
-    } else if (type === "JSXExpressionContainer") {
-      const expression = objectField(node, "expression");
-      const start = expression && numberField(expression, "start");
-      const end = expression && numberField(expression, "end");
-      if (start === undefined || end === undefined) return;
-      scanSlice(text, start, end, report, ts.ScriptKind.TSX);
-    } else if (type === "AstroComment") {
-      const start = numberField(node, "start");
-      if (start !== undefined) report(lineAt(text, start));
-    } else if (type === "JSXElement" && nodeStart !== undefined && nodeEnd !== undefined) {
-      const opening = objectField(node, "openingElement");
-      const nameNode = opening && objectField(opening, "name");
-      const tag = nameNode && stringField(nameNode, "name");
-      const raw = opening && text.slice(numberField(opening, "start") ?? nodeStart, numberField(opening, "end") ?? nodeStart);
-      const openEnd = opening && numberField(opening, "end");
-      const closing = objectField(node, "closingElement");
-      const closeStart = closing && numberField(closing, "start");
-      if (openEnd !== undefined && closeStart !== undefined && closeStart >= openEnd) {
-        if (tag === "style") scanSlice(text, openEnd, closeStart, report, ts.ScriptKind.JS);
-        if (tag === "style" || (raw && raw.includes("is:raw"))) {
-          const body = text.slice(openEnd, closeStart);
-          const at = body.indexOf("<!--");
-          if (at >= 0) report(lineAt(text, openEnd + at));
-        }
-      }
-    } else if (type === "JSXAttribute") {
-      const nameNode = objectField(node, "name");
-      const attr = nameNode && stringField(nameNode, "name");
-      if (attr === "set:html" && nodeStart !== undefined && nodeEnd !== undefined) {
-        const value = text.slice(nodeStart, nodeEnd);
-        if (value.includes("<!--")) report(lineAt(text, nodeStart + value.indexOf("<!--")));
-      }
-    }
+    reportAstroNode(text, node, report);
   });
 }
 
@@ -791,19 +1033,31 @@ function scanFile(file = "", text = "", bytes: Buffer = Buffer.from(text)) {
   return [...lines].sort((a, b) => a - b);
 }
 
-const files = process.argv.slice(2);
-const list = files.length ? files : trackedFiles();
-let failed = false;
-for (const file of list) {
-  let bytes;
-  try {
-    bytes = readFileSync(file);
-  } catch {
-    continue;
-  }
-  for (const line of scanFile(file, bytes.toString("utf8"), bytes)) {
-    console.error(`${file}:${line}`);
-    failed = true;
-  }
+function runningAsScript() {
+  const entry = process.argv[1];
+  if (!entry) return false;
+  return import.meta.url === pathToFileURL(path.resolve(entry)).href;
 }
-if (failed) process.exit(1);
+
+export function fileKind(file: string) {
+  return kindOf(file);
+}
+
+if (runningAsScript()) {
+  const files = process.argv.slice(2);
+  const list = files.length ? files : trackedFiles();
+  let failed = false;
+  for (const file of list) {
+    let bytes;
+    try {
+      bytes = readFileSync(file);
+    } catch {
+      continue;
+    }
+    for (const line of scanFile(file, bytes.toString("utf8"), bytes)) {
+      console.error(`${file}:${line}`);
+      failed = true;
+    }
+  }
+  if (failed) process.exit(1);
+}
