@@ -63,6 +63,7 @@ async function readTripState(): Promise<TripState> {
     }
   }
   if (upgradePublishedMiles(decoded.publicTrip)) changed = true;
+  if (upgradePickupTitle(decoded.publicTrip)) changed = true;
   if (!changed) return { ...decoded, etag: record.etag };
   const ok = await privateStore().compareAndSetText(
     STATE_KEY,
@@ -83,6 +84,15 @@ async function saveTripState(state: TripState): Promise<void> {
     state.etag,
   );
   if (!ok) throw new Error("Save conflict.");
+}
+
+export function upgradePickupTitle(trip: PublicTrip): boolean {
+  const leg = trip.legs.find((item) => item.id === "sf-pickup");
+  if (!leg || leg.title !== "San Francisco — fly in, pick up bike") return false;
+  const seeded = createRouteSeed().legs.find((item) => item.id === "sf-pickup");
+  if (!seeded || seeded.title === leg.title) return false;
+  leg.title = seeded.title;
+  return true;
 }
 
 export function upgradePublishedMiles(trip: PublicTrip): boolean {

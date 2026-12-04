@@ -10,7 +10,7 @@ import {
   legExceedsSafeRange,
   safeRangeMiles,
 } from "../src/lib/range";
-import { upgradePublishedMiles } from "../src/server/data";
+import { upgradePickupTitle, upgradePublishedMiles } from "../src/server/data";
 
 test("safe range is 80 percent of 5 gal at 47 mpg", () => {
   assert.equal(safeRangeMiles(5, 47), 188);
@@ -78,6 +78,19 @@ test("published dates and hotels cover every night from pickup through home", ()
     nights.flatMap((night) => (night.rideId ? [night.rideId] : [])),
     RIDE_MILES.map((leg) => leg.id),
   );
+});
+
+test("a stored pickup title picks up the seed title", () => {
+  const seeded = createRouteSeed().legs.find((leg) => leg.id === "sf-pickup");
+  assert.equal(seeded?.title, "San Francisco — pick up bike");
+  const trip = createRouteSeed();
+  const pickup = trip.legs.find((leg) => leg.id === "sf-pickup");
+  if (!pickup) throw new Error("missing pickup");
+  pickup.title = "San Francisco — fly in, pick up bike";
+  assert.equal(upgradePickupTitle(trip), true);
+  assert.equal(pickup.title, seeded?.title);
+  assert.equal(upgradePickupTitle(trip), false);
+  assert.equal(upgradePickupTitle(createRouteSeed()), false);
 });
 
 test("an untouched 3125-mile seed picks up the road miles", () => {
