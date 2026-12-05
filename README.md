@@ -2,7 +2,7 @@
 
 Spring 2027 motorcycle ride from San Francisco to Virginia Beach, along I-80 and I-70. The public site is the route, the map, and the ride log. Everything else stays in the admin.
 
-14 legs: 11 riding days and 3 work stops (San Francisco pickup, Denver work week, Louisville work week). The planned total is 3,116 miles. The public page shows the dates, nightly hotels, and fuel. The depart label on the trip form is `June 2027`.
+14 legs: 11 riding days and 3 work stops (San Francisco pickup, Denver work week, Louisville work week). The planned total is 3,116 miles. The public page shows the dates, nightly hotels, and fuel. The depart label on the trip form is `May 2027`.
 
 ## Develop
 
@@ -91,7 +91,7 @@ Rebuilding the site on save would not do this: the delay would only move when so
   "public": {
     "delayHours": 0,
     "planningPercent": 0,
-    "departureLabel": "June 2027",
+    "departureLabel": "May 2027",
     "legs": [{ "id": "sf-reno", "miles": null, "roadNote": "", "status": "not-started" }]
   },
   "private": {

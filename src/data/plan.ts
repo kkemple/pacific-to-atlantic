@@ -69,9 +69,9 @@ export function fuelForRide(id: string): FuelLine | null {
 }
 
 export const anchors = {
-  ship: "2027-05-17",
-  departSanFrancisco: "2027-06-06",
-  home: "2027-06-27",
+  ship: "2027-04-12",
+  departSanFrancisco: "2027-05-02",
+  home: "2027-05-23",
 } as const;
 
 export type NightStop = {
@@ -87,8 +87,8 @@ export type NightStop = {
 
 export const nights: NightStop[] = [
   {
-    from: "2027-06-05",
-    through: "2027-06-05",
+    from: "2027-05-01",
+    through: "2027-05-01",
     town: "San Francisco",
     legId: "sf-pickup",
     rideId: null,
@@ -97,8 +97,8 @@ export const nights: NightStop[] = [
     parking: "Parking.",
   },
   {
-    from: "2027-06-06",
-    through: "2027-06-06",
+    from: "2027-05-02",
+    through: "2027-05-02",
     town: "Reno",
     legId: "sf-reno",
     rideId: "sf-reno",
@@ -107,8 +107,8 @@ export const nights: NightStop[] = [
     parking: "Lot.",
   },
   {
-    from: "2027-06-07",
-    through: "2027-06-07",
+    from: "2027-05-03",
+    through: "2027-05-03",
     town: "Wendover",
     legId: "reno-wendover",
     rideId: "reno-wendover",
@@ -117,8 +117,8 @@ export const nights: NightStop[] = [
     parking: "",
   },
   {
-    from: "2027-06-08",
-    through: "2027-06-08",
+    from: "2027-05-04",
+    through: "2027-05-04",
     town: "Salt Lake City",
     legId: "wendover-slc",
     rideId: "wendover-slc",
@@ -127,8 +127,8 @@ export const nights: NightStop[] = [
     parking: "Lot.",
   },
   {
-    from: "2027-06-09",
-    through: "2027-06-09",
+    from: "2027-05-05",
+    through: "2027-05-05",
     town: "Moab",
     legId: "slc-moab",
     rideId: "slc-moab",
@@ -137,8 +137,8 @@ export const nights: NightStop[] = [
     parking: "Free parking. Bike friendly.",
   },
   {
-    from: "2027-06-10",
-    through: "2027-06-16",
+    from: "2027-05-06",
+    through: "2027-05-12",
     town: "Denver",
     legId: "denver-week",
     rideId: "moab-denver",
@@ -147,8 +147,8 @@ export const nights: NightStop[] = [
     parking: "",
   },
   {
-    from: "2027-06-17",
-    through: "2027-06-17",
+    from: "2027-05-13",
+    through: "2027-05-13",
     town: "Hays",
     legId: "denver-hays",
     rideId: "denver-hays",
@@ -157,8 +157,8 @@ export const nights: NightStop[] = [
     parking: "Free parking.",
   },
   {
-    from: "2027-06-18",
-    through: "2027-06-18",
+    from: "2027-05-14",
+    through: "2027-05-14",
     town: "Kansas City",
     legId: "hays-kc",
     rideId: "hays-kc",
@@ -167,8 +167,8 @@ export const nights: NightStop[] = [
     parking: "",
   },
   {
-    from: "2027-06-19",
-    through: "2027-06-19",
+    from: "2027-05-15",
+    through: "2027-05-15",
     town: "St. Louis",
     legId: "kc-stl",
     rideId: "kc-stl",
@@ -177,8 +177,8 @@ export const nights: NightStop[] = [
     parking: "",
   },
   {
-    from: "2027-06-20",
-    through: "2027-06-25",
+    from: "2027-05-16",
+    through: "2027-05-21",
     town: "Louisville",
     legId: "louisville-week",
     rideId: "stl-louisville",
@@ -187,8 +187,8 @@ export const nights: NightStop[] = [
     parking: "",
   },
   {
-    from: "2027-06-26",
-    through: "2027-06-26",
+    from: "2027-05-22",
+    through: "2027-05-22",
     town: "Lewisburg",
     legId: "louisville-lewisburg",
     rideId: "louisville-lewisburg",
@@ -197,8 +197,8 @@ export const nights: NightStop[] = [
     parking: "",
   },
   {
-    from: "2027-06-27",
-    through: "2027-06-27",
+    from: "2027-05-23",
+    through: "2027-05-23",
     town: "Virginia Beach",
     legId: "lewisburg-vb",
     rideId: "lewisburg-vb",

@@ -56,13 +56,13 @@ test("trip milestones are Ship, Depart, and Home", () => {
 
 test("published dates and hotels cover every night from pickup through home", () => {
   assert.deepEqual(anchors, {
-    ship: "2027-05-17",
-    departSanFrancisco: "2027-06-06",
-    home: "2027-06-27",
+    ship: "2027-04-12",
+    departSanFrancisco: "2027-05-02",
+    home: "2027-05-23",
   });
   const first = nights[0];
   if (!first) throw new Error("missing first night");
-  assert.equal(first.from, "2027-06-05");
+  assert.equal(first.from, "2027-05-01");
   let cursor: string = first.from;
   for (const night of nights) {
     assert.equal(night.from, cursor);
@@ -72,11 +72,42 @@ test("published dates and hotels cover every night from pickup through home", ()
     cursor = nextDay(night.through);
   }
   assert.equal(cursor, nextDay(anchors.home));
-  assert.ok(nights.some((night) => night.town === "Denver" && night.from === "2027-06-10" && night.through === "2027-06-16"));
-  assert.ok(nights.some((night) => night.town === "Louisville" && night.from === "2027-06-20" && night.through === "2027-06-25"));
+  assert.ok(nights.some((night) => night.town === "Denver" && night.from === "2027-05-06" && night.through === "2027-05-12"));
+  assert.ok(nights.some((night) => night.town === "Louisville" && night.from === "2027-05-16" && night.through === "2027-05-21"));
   assert.deepEqual(
     nights.flatMap((night) => (night.rideId ? [night.rideId] : [])),
     RIDE_MILES.map((leg) => leg.id),
+  );
+});
+
+test("every stay keeps its weekday", () => {
+  assert.deepEqual(anchors, {
+    ship: "2027-04-12",
+    departSanFrancisco: "2027-05-02",
+    home: "2027-05-23",
+  });
+  assert.deepEqual(
+    nights.map((night) => ({
+      town: night.town,
+      from: night.from,
+      through: night.through,
+      fromWeekday: weekday(night.from),
+      throughWeekday: weekday(night.through),
+    })),
+    [
+      { town: "San Francisco", from: "2027-05-01", through: "2027-05-01", fromWeekday: "Sat", throughWeekday: "Sat" },
+      { town: "Reno", from: "2027-05-02", through: "2027-05-02", fromWeekday: "Sun", throughWeekday: "Sun" },
+      { town: "Wendover", from: "2027-05-03", through: "2027-05-03", fromWeekday: "Mon", throughWeekday: "Mon" },
+      { town: "Salt Lake City", from: "2027-05-04", through: "2027-05-04", fromWeekday: "Tue", throughWeekday: "Tue" },
+      { town: "Moab", from: "2027-05-05", through: "2027-05-05", fromWeekday: "Wed", throughWeekday: "Wed" },
+      { town: "Denver", from: "2027-05-06", through: "2027-05-12", fromWeekday: "Thu", throughWeekday: "Wed" },
+      { town: "Hays", from: "2027-05-13", through: "2027-05-13", fromWeekday: "Thu", throughWeekday: "Thu" },
+      { town: "Kansas City", from: "2027-05-14", through: "2027-05-14", fromWeekday: "Fri", throughWeekday: "Fri" },
+      { town: "St. Louis", from: "2027-05-15", through: "2027-05-15", fromWeekday: "Sat", throughWeekday: "Sat" },
+      { town: "Louisville", from: "2027-05-16", through: "2027-05-21", fromWeekday: "Sun", throughWeekday: "Fri" },
+      { town: "Lewisburg", from: "2027-05-22", through: "2027-05-22", fromWeekday: "Sat", throughWeekday: "Sat" },
+      { town: "Virginia Beach", from: "2027-05-23", through: "2027-05-23", fromWeekday: "Sun", throughWeekday: "Sun" },
+    ],
   );
 });
 
@@ -109,4 +140,11 @@ function nextDay(iso: string): string {
   const date = new Date(`${iso}T00:00:00Z`);
   date.setUTCDate(date.getUTCDate() + 1);
   return date.toISOString().slice(0, 10);
+}
+
+function weekday(iso: string): string {
+  const [year, month, day] = iso.split("-").map(Number);
+  return new Intl.DateTimeFormat("en-US", { weekday: "short", timeZone: "UTC" }).format(
+    new Date(Date.UTC(year ?? 0, (month ?? 1) - 1, day ?? 1)),
+  );
 }
