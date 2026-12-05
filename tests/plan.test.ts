@@ -80,6 +80,37 @@ test("published dates and hotels cover every night from pickup through home", ()
   );
 });
 
+test("every stay keeps its weekday", () => {
+  assert.deepEqual(anchors, {
+    ship: "2027-04-12",
+    departSanFrancisco: "2027-05-02",
+    home: "2027-05-23",
+  });
+  assert.deepEqual(
+    nights.map((night) => ({
+      town: night.town,
+      from: night.from,
+      through: night.through,
+      fromWeekday: weekday(night.from),
+      throughWeekday: weekday(night.through),
+    })),
+    [
+      { town: "San Francisco", from: "2027-05-01", through: "2027-05-01", fromWeekday: "Sat", throughWeekday: "Sat" },
+      { town: "Reno", from: "2027-05-02", through: "2027-05-02", fromWeekday: "Sun", throughWeekday: "Sun" },
+      { town: "Wendover", from: "2027-05-03", through: "2027-05-03", fromWeekday: "Mon", throughWeekday: "Mon" },
+      { town: "Salt Lake City", from: "2027-05-04", through: "2027-05-04", fromWeekday: "Tue", throughWeekday: "Tue" },
+      { town: "Moab", from: "2027-05-05", through: "2027-05-05", fromWeekday: "Wed", throughWeekday: "Wed" },
+      { town: "Denver", from: "2027-05-06", through: "2027-05-12", fromWeekday: "Thu", throughWeekday: "Wed" },
+      { town: "Hays", from: "2027-05-13", through: "2027-05-13", fromWeekday: "Thu", throughWeekday: "Thu" },
+      { town: "Kansas City", from: "2027-05-14", through: "2027-05-14", fromWeekday: "Fri", throughWeekday: "Fri" },
+      { town: "St. Louis", from: "2027-05-15", through: "2027-05-15", fromWeekday: "Sat", throughWeekday: "Sat" },
+      { town: "Louisville", from: "2027-05-16", through: "2027-05-21", fromWeekday: "Sun", throughWeekday: "Fri" },
+      { town: "Lewisburg", from: "2027-05-22", through: "2027-05-22", fromWeekday: "Sat", throughWeekday: "Sat" },
+      { town: "Virginia Beach", from: "2027-05-23", through: "2027-05-23", fromWeekday: "Sun", throughWeekday: "Sun" },
+    ],
+  );
+});
+
 test("a stored pickup title picks up the seed title", () => {
   const seeded = createRouteSeed().legs.find((leg) => leg.id === "sf-pickup");
   assert.equal(seeded?.title, "San Francisco — pick up bike");
@@ -109,4 +140,11 @@ function nextDay(iso: string): string {
   const date = new Date(`${iso}T00:00:00Z`);
   date.setUTCDate(date.getUTCDate() + 1);
   return date.toISOString().slice(0, 10);
+}
+
+function weekday(iso: string): string {
+  const [year, month, day] = iso.split("-").map(Number);
+  return new Intl.DateTimeFormat("en-US", { weekday: "short", timeZone: "UTC" }).format(
+    new Date(Date.UTC(year ?? 0, (month ?? 1) - 1, day ?? 1)),
+  );
 }
