@@ -24,7 +24,7 @@ describe("publish delay", () => {
       true,
     );
     assert.equal(seed.totalMiles, PLANNED_TOTAL_MILES);
-    assert.equal(seed.departureLabel, "June 2027");
+    assert.equal(seed.departureLabel, "May 2027");
     assert.equal("home" in seed, false);
 
     const view = viewPublic(seed, NOW);

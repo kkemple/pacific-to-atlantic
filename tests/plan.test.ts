@@ -56,13 +56,13 @@ test("trip milestones are Ship, Depart, and Home", () => {
 
 test("published dates and hotels cover every night from pickup through home", () => {
   assert.deepEqual(anchors, {
-    ship: "2027-05-17",
-    departSanFrancisco: "2027-06-06",
-    home: "2027-06-27",
+    ship: "2027-04-12",
+    departSanFrancisco: "2027-05-02",
+    home: "2027-05-23",
   });
   const first = nights[0];
   if (!first) throw new Error("missing first night");
-  assert.equal(first.from, "2027-06-05");
+  assert.equal(first.from, "2027-05-01");
   let cursor: string = first.from;
   for (const night of nights) {
     assert.equal(night.from, cursor);
@@ -72,8 +72,8 @@ test("published dates and hotels cover every night from pickup through home", ()
     cursor = nextDay(night.through);
   }
   assert.equal(cursor, nextDay(anchors.home));
-  assert.ok(nights.some((night) => night.town === "Denver" && night.from === "2027-06-10" && night.through === "2027-06-16"));
-  assert.ok(nights.some((night) => night.town === "Louisville" && night.from === "2027-06-20" && night.through === "2027-06-25"));
+  assert.ok(nights.some((night) => night.town === "Denver" && night.from === "2027-05-06" && night.through === "2027-05-12"));
+  assert.ok(nights.some((night) => night.town === "Louisville" && night.from === "2027-05-16" && night.through === "2027-05-21"));
   assert.deepEqual(
     nights.flatMap((night) => (night.rideId ? [night.rideId] : [])),
     RIDE_MILES.map((leg) => leg.id),

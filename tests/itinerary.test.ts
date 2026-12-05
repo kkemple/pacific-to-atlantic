@@ -17,8 +17,8 @@ test("each night is one day row with lodging, miles, and fuel", () => {
   const denver = plans.find((plan) => plan.town === "Denver");
   assert.ok(denver);
   assert.equal(denver.workWeek, true);
-  assert.equal(denver.dateStart, "Thu, Jun 10");
-  assert.equal(denver.dateEnd, "Wed, Jun 16");
+  assert.equal(denver.dateStart, "Thu, May 6");
+  assert.equal(denver.dateEnd, "Wed, May 12");
   assert.equal(denver.hotel, "The Rally Hotel");
   assert.equal(denver.route, "Moab → Denver");
   assert.equal(denver.milesLabel, "354 mi");
@@ -30,7 +30,7 @@ test("each night is one day row with lodging, miles, and fuel", () => {
   assert.equal(denver.fuelLabel, "7.5 gal / $25.32 / 1 stop");
   assert.equal(denver.fuelStops, 1);
   const slc = plans.find((plan) => plan.id === "wendover-slc");
-  assert.equal(slc?.dateStart, "Tue, Jun 8");
+  assert.equal(slc?.dateStart, "Tue, May 4");
   assert.equal(slc?.dateEnd, null);
   assert.equal(slc?.milesLabel, "121 mi");
   assert.equal(slc?.fuelLabel, "2.6 gal / $8.66 / 0 stops");
@@ -38,18 +38,18 @@ test("each night is one day row with lodging, miles, and fuel", () => {
 });
 
 test("trip moment is next, tonight, or home", () => {
-  const before = tripMoment(new Date("2027-06-01T18:00:00Z"), plans, view.legs, view.totalMiles);
+  const before = tripMoment(new Date("2027-04-27T18:00:00Z"), plans, view.legs, view.totalMiles);
   assert.equal(before.phase, "before");
   assert.equal(before.headline, "San Francisco");
   assert.equal(before.riddenMiles, 0);
-  assert.equal(before.detail, "Sat, Jun 5. Seal Rock Inn.");
+  assert.equal(before.detail, "Sat, May 1. Seal Rock Inn.");
 
-  const week = tripMoment(new Date("2027-06-12T18:00:00Z"), plans, view.legs, view.totalMiles);
+  const week = tripMoment(new Date("2027-05-08T18:00:00Z"), plans, view.legs, view.totalMiles);
   assert.equal(week.phase, "tonight");
   assert.equal(week.kicker, "This week");
   assert.equal(week.headline, "Denver");
 
-  const home = tripMoment(new Date("2027-06-28T18:00:00Z"), plans, view.legs, view.totalMiles);
+  const home = tripMoment(new Date("2027-05-24T18:00:00Z"), plans, view.legs, view.totalMiles);
   assert.equal(home.phase, "home");
   assert.equal(home.headline, "Virginia Beach");
 });

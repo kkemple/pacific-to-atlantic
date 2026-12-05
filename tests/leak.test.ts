@@ -162,7 +162,7 @@ describe("private data stays off the public page", () => {
 
       await saveSettings({
         dek: createRouteSeed().dek,
-        departureLabel: "June 2027",
+        departureLabel: "May 2027",
         totalMiles: "3125",
         planningPercent: "0",
         delayAmount: "48",
@@ -206,7 +206,7 @@ describe("private data stays off the public page", () => {
       });
       await saveSettings({
         dek: createRouteSeed().dek,
-        departureLabel: "June 2027",
+        departureLabel: "May 2027",
         totalMiles: "3125",
         planningPercent: "0",
         delayAmount: "10",
@@ -230,7 +230,7 @@ describe("private data stays off the public page", () => {
 
   test("the published itinerary dates are public and the private canary date is not", () => {
     const plan = readFileSync("src/data/plan.ts", "utf8");
-    for (const date of ["2027-05-17", "2027-06-05", "2027-06-06", "2027-06-27"]) {
+    for (const date of ["2027-04-12", "2027-05-01", "2027-05-02", "2027-05-23"]) {
       assert.equal(plan.includes(date), true, date);
     }
     assert.equal(plan.includes("1999-01-02"), false);

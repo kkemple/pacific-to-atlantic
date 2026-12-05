@@ -58,7 +58,7 @@ export function createRouteSeed(): PublicTrip {
     routeLabel: "San Francisco → Virginia Beach",
     title: "Pacific to Atlantic",
     dek: "The I-80 / I-70 crossing, hub to hub. Legs run west to east; work weeks sit in Denver and Louisville.",
-    departureLabel: "June 2027",
+    departureLabel: "May 2027",
     totalMiles: PLANNED_TOTAL_MILES,
     planningPercent: 0,
     delayHours: 0,
