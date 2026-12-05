@@ -1,3 +1,60 @@
+export class ConfirmationNumber {
+  readonly text: string;
+
+  private constructor(text: string) {
+    this.text = text;
+  }
+
+  static parse(raw: string): ConfirmationNumber {
+    const text = raw.trim();
+    if (text.length === 0) throw new Error("Confirmation number is required.");
+    return new ConfirmationNumber(text);
+  }
+
+  toJSON(): string {
+    return this.text;
+  }
+}
+
+export type Reservation =
+  | { kind: "none" }
+  | { kind: "held" }
+  | { kind: "confirmed"; confirmationNumber: ConfirmationNumber };
+
+export const RESERVATION_KINDS = ["none", "held", "confirmed"] as const;
+export type ReservationKind = (typeof RESERVATION_KINDS)[number];
+
+export function reservationLabel(kind: ReservationKind): string {
+  if (kind === "held") return "Held";
+  if (kind === "confirmed") return "Confirmed";
+  return "None";
+}
+
+export function reservationFromForm(kind: string, confirmationNumber: string): Reservation {
+  if (kind === "none") return { kind: "none" };
+  if (kind === "held") return { kind: "held" };
+  if (kind === "confirmed") {
+    return { kind: "confirmed", confirmationNumber: ConfirmationNumber.parse(confirmationNumber) };
+  }
+  throw new Error("Unknown reservation.");
+}
+
+export function reservationFromStored(value: unknown): Reservation {
+  if (!isRecord(value)) return { kind: "none" };
+  if (value.kind === "none") return { kind: "none" };
+  if (value.kind === "held") return { kind: "held" };
+  if (value.kind === "confirmed" && typeof value.confirmationNumber === "string") {
+    const text = value.confirmationNumber.trim();
+    if (text.length === 0) return { kind: "none" };
+    return { kind: "confirmed", confirmationNumber: ConfirmationNumber.parse(text) };
+  }
+  return { kind: "none" };
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null;
+}
+
 export type PrivateLeg = {
   stay: string;
   on: string;
@@ -7,6 +64,7 @@ export type PrivateLeg = {
   lodging: string;
   food: string;
   spent: string;
+  reservation: Reservation;
 };
 
 export type BudgetRow = {
@@ -47,6 +105,7 @@ export function emptyPrivateLeg(): PrivateLeg {
     lodging: "",
     food: "",
     spent: "",
+    reservation: { kind: "none" },
   };
 }
 

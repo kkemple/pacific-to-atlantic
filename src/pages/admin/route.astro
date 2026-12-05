@@ -2,8 +2,8 @@
 export const prerender = false;
 
 import AdminShell from "../../components/AdminShell.astro";
-import { statusLabel } from "../../lib/format";
-import { displayStatus } from "../../lib/publish";
+import { planLabel, progressLabel } from "../../lib/format";
+import { displayProgress } from "../../lib/publish";
 import { readPublic } from "../../server/data";
 import { requireSession } from "../../server/session";
 
@@ -22,15 +22,15 @@ const legs = [...trip.legs].sort((a, b) => a.order - b.order);
   <ol class="legs" style="margin-top: 16px;">
     {
       legs.map((leg) => {
-        const shown = displayStatus(leg, trip.delayHours, now);
+        const shown = displayProgress(leg, trip.delayHours, now);
         return (
           <li class="leg-card">
             <h3>
               <a href={`/admin/leg/${leg.id}`}>{leg.title}</a>
             </h3>
             <p class="miles">
-              Saved {statusLabel(leg.status)}
-              {shown !== leg.status ? ` · public shows ${statusLabel(shown)}` : ""}
+              Saved {planLabel(leg.plan)} · {progressLabel(leg.progress)}
+              {shown !== leg.progress ? ` · public shows ${progressLabel(shown)}` : ""}
             </p>
           </li>
         );

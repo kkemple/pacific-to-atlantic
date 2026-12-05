@@ -3,17 +3,19 @@ import { milesForLeg, PLANNED_TOTAL_MILES } from "../data/plan";
 import { createRouteSeed } from "../data/route";
 import { mapCities } from "../data/us-map";
 import { isReleased, normalizeDelayHours, viewPublic } from "../lib/publish";
-import type {
-  FallbackStatus,
-  LegKind,
-  LegStatus,
-  PublicLeg,
-  PublicLog,
-  PublicTrip,
-  PublicView,
-} from "../lib/public-types";
+import type { LegKind, PlanState, PublicLeg, PublicLog, PublicTrip, PublicView, RideProgress } from "../lib/public-types";
 import { stripImageMetadata } from "./image";
-import { emptyPrivateLeg, emptyPrivateTrip, type BudgetRow, type ChecklistRow, type PrivateLeg, type PrivateTrip } from "./private-types";
+import {
+  emptyPrivateLeg,
+  emptyPrivateTrip,
+  reservationFromForm,
+  reservationFromStored,
+  type BudgetRow,
+  type ChecklistRow,
+  type PrivateLeg,
+  type PrivateTrip,
+  type Reservation,
+} from "./private-types";
 import { privateStore } from "./store";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
@@ -145,7 +147,10 @@ export type LegInput = {
   miles: string;
   roadNote: string;
   order: string;
-  status: string;
+  plan: string;
+  progress: string;
+  reservation: string;
+  confirmationNumber: string;
   stay: string;
   on: string;
   dayNote: string;
@@ -161,13 +166,16 @@ export async function saveLeg(input: LegInput, now = new Date()): Promise<void> 
   const trip = state.publicTrip;
   const leg = trip.legs.find((item) => item.id === input.id);
   if (!leg) throw new Error("Unknown leg.");
-  const status = asStatus(input.status);
-  if (!status) throw new Error("Unknown status.");
+  const plan = asPlan(input.plan);
+  if (!plan) throw new Error("Unknown plan.");
+  const progress = asProgress(input.progress);
+  if (!progress) throw new Error("Unknown progress.");
+  const reservation = reservationFromForm(input.reservation, input.confirmationNumber);
   const kind = asKind(input.kind);
   if (!kind) throw new Error("Unknown kind.");
   if (!PLACE_IDS.has(input.fromPlace) || !PLACE_IDS.has(input.toPlace)) throw new Error("Unknown place.");
 
-  const previous = leg.status;
+  const previous = leg.progress;
   leg.title = clip(input.title, 140) || "Untitled leg";
   leg.kind = kind;
   leg.workWeek = kind === "work" && input.workWeek;
@@ -177,18 +185,8 @@ export async function saveLeg(input: LegInput, now = new Date()): Promise<void> 
   leg.roadNote = clip(input.roadNote, 2000);
   const order = Number(input.order);
   if (Number.isFinite(order)) leg.order = Math.max(0, Math.min(999, Math.round(order)));
-
-  if (status === "ridden") {
-    if (previous !== "ridden") {
-      leg.fallbackStatus = previous;
-      leg.riddenSavedAt = now.toISOString();
-    }
-    leg.status = "ridden";
-  } else {
-    leg.status = status;
-    leg.fallbackStatus = status;
-    leg.riddenSavedAt = null;
-  }
+  leg.plan = plan;
+  applyProgress(leg, progress, previous, now);
 
   const priv = state.privateTrip;
   priv.legs[leg.id] = {
@@ -200,6 +198,7 @@ export async function saveLeg(input: LegInput, now = new Date()): Promise<void> 
     lodging: parseMoney(input.lodging),
     food: parseMoney(input.food),
     spent: parseMoney(input.spent),
+    reservation,
   };
   await saveTripState(state);
 }
@@ -220,8 +219,8 @@ export async function addLeg(): Promise<string> {
     fromPlace: first,
     toPlace: second,
     miles: null,
-    status: "not-started",
-    fallbackStatus: "not-started",
+    plan: "draft",
+    progress: "not-started",
     riddenSavedAt: null,
     roadNote: "",
     workWeek: false,
@@ -428,19 +427,14 @@ function applyPublicImport(trip: PublicTrip, value: unknown, now: Date): void {
     if (typeof row.title === "string" && clip(row.title, 140)) leg.title = clip(row.title, 140);
     if (row.miles === null) leg.miles = null;
     if (typeof row.miles === "number") leg.miles = parseMiles(String(row.miles));
-    const status = asStatus(typeof row.status === "string" ? row.status : "");
-    if (!status) continue;
-    if (status === "ridden") {
-      if (leg.status !== "ridden") {
-        leg.fallbackStatus = leg.status;
-        leg.riddenSavedAt = now.toISOString();
-      }
-      leg.status = "ridden";
-    } else {
-      leg.status = status;
-      leg.fallbackStatus = status;
-      leg.riddenSavedAt = null;
-    }
+    const explicitPlan = asPlan(typeof row.plan === "string" ? row.plan : "");
+    const explicitProgress = asProgress(typeof row.progress === "string" ? row.progress : "");
+    const legacy = typeof row.status === "string" ? legacyProgress(row.status) : null;
+    if (!explicitPlan && !explicitProgress && !legacy) continue;
+    if (explicitPlan) leg.plan = explicitPlan;
+    else if (legacy) leg.plan = "draft";
+    const nextProgress = explicitProgress ?? legacy?.progress ?? null;
+    if (nextProgress) applyProgress(leg, nextProgress, leg.progress, now);
   }
 }
 
@@ -497,6 +491,7 @@ function applyPrivateImport(priv: PrivateTrip, value: unknown, legIds: string[])
       lodging: "lodging" in row ? parseMoney(scalar(row.lodging)) : current.lodging,
       food: "food" in row ? parseMoney(scalar(row.food)) : current.food,
       spent: "spent" in row ? parseMoney(scalar(row.spent)) : current.spent,
+      reservation: "reservation" in row ? importedReservation(row.reservation) : current.reservation,
     };
   }
 }
@@ -539,7 +534,7 @@ export function emptyImportExample(legIds: string[]): string {
       public: {
         delayHours: 0,
         planningPercent: 0,
-        legs: legIds.map((id) => ({ id, miles: null, roadNote: "", status: "not-started" })),
+        legs: legIds.map((id) => ({ id, miles: null, roadNote: "", plan: "draft", progress: "not-started" })),
       },
       private: {
         ...emptyPrivateTrip([]),
@@ -584,11 +579,14 @@ function parseLeg(value: unknown): PublicLeg | null {
   if (!isRecord(value)) return null;
   const row = value;
   if (typeof row.id !== "string" || !LEG_ID.test(row.id)) return null;
-  const status = asStatus(typeof row.status === "string" ? row.status : "") ?? "not-started";
+  const progress = storedProgress(row);
   const kind = asKind(typeof row.kind === "string" ? row.kind : "") ?? "ride";
-  const fallback = asFallback(typeof row.fallbackStatus === "string" ? row.fallbackStatus : "") ?? (status === "ridden" ? "not-started" : status);
   const fromPlace = typeof row.fromPlace === "string" && PLACE_IDS.has(row.fromPlace) ? row.fromPlace : "san-francisco";
   const toPlace = typeof row.toPlace === "string" && PLACE_IDS.has(row.toPlace) ? row.toPlace : fromPlace;
+  const riddenSavedAt =
+    progress === "ridden" && typeof row.riddenSavedAt === "string" && !Number.isNaN(Date.parse(row.riddenSavedAt))
+      ? row.riddenSavedAt
+      : null;
   return {
     id: row.id,
     order: numberIn(row.order, 0, 999, 0),
@@ -597,9 +595,9 @@ function parseLeg(value: unknown): PublicLeg | null {
     fromPlace,
     toPlace,
     miles: row.miles === null || row.miles === undefined ? null : parseMiles(String(row.miles)),
-    status,
-    fallbackStatus: fallback,
-    riddenSavedAt: typeof row.riddenSavedAt === "string" && !Number.isNaN(Date.parse(row.riddenSavedAt)) ? row.riddenSavedAt : null,
+    plan: storedPlan(row),
+    progress,
+    riddenSavedAt,
     roadNote: clip(typeof row.roadNote === "string" ? row.roadNote : "", 2000),
     workWeek: row.workWeek === true && kind === "work",
   };
@@ -645,6 +643,7 @@ function parsePrivate(raw: string): PrivateTrip {
         lodging: parseMoney(scalar(row.lodging)),
         food: parseMoney(scalar(row.food)),
         spent: parseMoney(scalar(row.spent)),
+        reservation: reservationFromStored(row.reservation),
       };
     }
   }
@@ -690,14 +689,49 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null;
 }
 
-function asStatus(value: string): LegStatus | null {
-  if (value === "ridden" || value === "booked" || value === "planned" || value === "not-started") return value;
+function asPlan(value: string): PlanState | null {
+  if (value === "draft" || value === "locked") return value;
   return null;
 }
 
-function asFallback(value: string): FallbackStatus | null {
-  if (value === "booked" || value === "planned" || value === "not-started") return value;
+function asProgress(value: string): RideProgress | null {
+  if (value === "ridden" || value === "not-started") return value;
   return null;
+}
+
+function legacyProgress(status: string): { progress: RideProgress } | null {
+  if (status === "ridden") return { progress: "ridden" };
+  if (status === "booked" || status === "planned" || status === "not-started") return { progress: "not-started" };
+  return null;
+}
+
+function storedPlan(row: Record<string, unknown>): PlanState {
+  const plan = asPlan(typeof row.plan === "string" ? row.plan : "");
+  if (plan) return plan;
+  return "draft";
+}
+
+function storedProgress(row: Record<string, unknown>): RideProgress {
+  const progress = asProgress(typeof row.progress === "string" ? row.progress : "");
+  if (progress) return progress;
+  const legacy = legacyProgress(typeof row.status === "string" ? row.status : "");
+  return legacy?.progress ?? "not-started";
+}
+
+function applyProgress(leg: PublicLeg, progress: RideProgress, previous: RideProgress, now: Date): void {
+  if (progress === "ridden") {
+    if (previous !== "ridden") leg.riddenSavedAt = now.toISOString();
+    leg.progress = "ridden";
+    return;
+  }
+  leg.progress = "not-started";
+  leg.riddenSavedAt = null;
+}
+
+function importedReservation(value: unknown): Reservation {
+  if (!isRecord(value) || typeof value.kind !== "string") throw new Error("Unknown reservation.");
+  const number = typeof value.confirmationNumber === "string" ? value.confirmationNumber : "";
+  return reservationFromForm(value.kind, number);
 }
 
 function asKind(value: string): LegKind | null {

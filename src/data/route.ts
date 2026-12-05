@@ -2,8 +2,8 @@ import { milesForLeg, PLANNED_TOTAL_MILES } from "./plan";
 import type { PublicLeg, PublicTrip } from "../lib/public-types";
 
 const notStarted = {
-  status: "not-started" as const,
-  fallbackStatus: "not-started" as const,
+  plan: "draft" as const,
+  progress: "not-started" as const,
   riddenSavedAt: null,
   miles: null,
 };

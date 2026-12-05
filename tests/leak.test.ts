@@ -24,6 +24,8 @@ const TOKENS = [
   "CANARY_CARRIER",
   "CANARY_LIST",
   "1999-01-02",
+  "CONF-9K2M-4410",
+  "confirmationNumber",
 ];
 
 const PUBLIC_FILES = [
@@ -52,7 +54,7 @@ const VIEW_KEYS = new Set([
   "legCount",
   "rideCount",
   "workCount",
-  "bookedOrDone",
+  "lockedRides",
   "milesEntered",
   "legs",
   "logs",
@@ -61,7 +63,8 @@ const VIEW_KEYS = new Set([
   "order",
   "kind",
   "miles",
-  "status",
+  "plan",
+  "progress",
   "roadNote",
   "fromPlace",
   "toPlace",
@@ -124,7 +127,10 @@ describe("private data stays off the public page", () => {
         miles: "220",
         roadNote: "I-80 · Donner Summit (7,200 ft), open year-round.",
         order: "2",
-        status: "booked",
+        plan: "locked",
+        progress: "not-started",
+        reservation: "none",
+        confirmationNumber: "",
         stay: "CANARY_STAY",
         on: "1999-01-02",
         dayNote: "CANARY_STAY day",
@@ -144,7 +150,10 @@ describe("private data stays off the public page", () => {
         miles: "220",
         roadNote: "I-80 · Donner Summit (7,200 ft), open year-round.",
         order: "2",
-        status: "ridden",
+        plan: "locked",
+        progress: "ridden",
+        reservation: "confirmed",
+        confirmationNumber: "CONF-9K2M-4410",
         stay: "CANARY_STAY",
         on: "1999-01-02",
         dayNote: "CANARY_STAY day",
@@ -156,7 +165,8 @@ describe("private data stays off the public page", () => {
       });
 
       const immediate = await loadPublicView(new Date());
-      assert.equal(immediate.legs.find((leg) => leg.id === "sf-reno")?.status, "ridden");
+      assert.equal(immediate.legs.find((leg) => leg.id === "sf-reno")?.progress, "ridden");
+      assert.equal(immediate.legs.find((leg) => leg.id === "sf-reno")?.plan, "locked");
       assert.ok(immediate.logs.some((entry) => entry.body === "The pass was clear"));
       assertClean(immediate);
 
@@ -169,7 +179,8 @@ describe("private data stays off the public page", () => {
         delayUnit: "hours",
       });
       const held = await loadPublicView(new Date());
-      assert.equal(held.legs.find((leg) => leg.id === "sf-reno")?.status, "booked");
+      assert.equal(held.legs.find((leg) => leg.id === "sf-reno")?.progress, "not-started");
+      assert.equal(held.legs.find((leg) => leg.id === "sf-reno")?.plan, "locked");
       assert.equal(held.logs.length, 0);
       assertClean(held);
 

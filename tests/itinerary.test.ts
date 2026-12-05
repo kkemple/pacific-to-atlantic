@@ -8,8 +8,8 @@ const view = viewPublic(createRouteSeed(), new Date("2027-01-01T18:00:00Z"));
 const plans = dayPlans(view.legs);
 
 test("calendarDate uses the Chicago calendar day", () => {
-  assert.equal(calendarDate(new Date("2027-06-12T04:30:00Z")), "2027-06-11");
-  assert.equal(calendarDate(new Date("2027-06-12T18:00:00Z")), "2027-06-12");
+  assert.equal(calendarDate(new Date("2027-05-08T04:30:00Z")), "2027-05-07");
+  assert.equal(calendarDate(new Date("2027-05-08T18:00:00Z")), "2027-05-08");
 });
 
 test("each night is one day row with lodging, miles, and fuel", () => {
@@ -59,12 +59,12 @@ test("ridden miles count only released ridden legs", () => {
     {
       ...createRouteSeed(),
       legs: createRouteSeed().legs.map((leg) =>
-        leg.id === "sf-reno" ? { ...leg, status: "ridden", riddenSavedAt: "2027-06-06T12:00:00Z" } : leg,
+        leg.id === "sf-reno" ? { ...leg, progress: "ridden", riddenSavedAt: "2027-05-02T12:00:00Z" } : leg,
       ),
     },
-    new Date("2027-06-07T18:00:00Z"),
+    new Date("2027-05-03T18:00:00Z"),
   );
-  const moment = tripMoment(new Date("2027-06-06T18:00:00Z"), dayPlans(ridden.legs), ridden.legs, ridden.totalMiles);
+  const moment = tripMoment(new Date("2027-05-02T18:00:00Z"), dayPlans(ridden.legs), ridden.legs, ridden.totalMiles);
   assert.equal(moment.riddenMiles, 218);
   assert.equal(moment.plannedMiles, ridden.totalMiles);
 });

@@ -14,8 +14,8 @@
   --soft: #342c26;
   --link: var(--sunset);
   --ridden: var(--cactus);
-  --booked: var(--steel);
-  --planned: var(--sunset);
+  --locked: var(--steel);
+  --draft: var(--sunset);
   --not-started: var(--dust);
   --work: var(--sunset);
   --track: #3e342c;
@@ -46,8 +46,8 @@
     --soft: #ebd6be;
     --link: #8e3c10;
     --ridden: #1b6b3c;
-    --booked: #3e4f5c;
-    --planned: #8e3c10;
+    --locked: #3e4f5c;
+    --draft: #8e3c10;
     --not-started: #5c4636;
     --work: var(--asphalt);
     --track: #e4cdb4;
@@ -250,10 +250,17 @@ img { max-width: 100%; height: auto; }
 .day-miles { grid-column: 3; grid-row: 1; }
 .day-fuel { grid-column: 4; grid-row: 1; color: var(--muted); white-space: nowrap; }
 
-.chip {
+.chips {
   grid-column: 5;
   grid-row: 1;
   justify-self: end;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  justify-content: flex-end;
+}
+
+.chip {
   margin: 0;
   border: 1px solid var(--line);
   background: var(--card);
@@ -266,8 +273,8 @@ img { max-width: 100%; height: auto; }
 }
 
 .chip.ridden { color: var(--ridden); }
-.chip.booked { color: var(--booked); }
-.chip.planned { color: var(--link); }
+.chip.locked { color: var(--locked); }
+.chip.draft { color: var(--draft); }
 .chip.not-started { color: var(--muted); }
 
 .day-note {
@@ -298,7 +305,7 @@ img { max-width: 100%; height: auto; }
   .day-note { grid-column: 1 / -1; }
 
   .day-date { grid-column: 1; grid-row: 1; }
-  .chip { grid-column: 2; grid-row: 1; }
+  .chips { grid-column: 2; grid-row: 1; }
   .day-place { grid-row: 2; }
   .day-miles { grid-row: 3; }
   .day-fuel { grid-row: 4; }
@@ -361,10 +368,10 @@ h2 {
 .state { fill: var(--map-fill); stroke: var(--map-line); stroke-width: 1; }
 
 .route-line { fill: none; stroke-width: 3.2; stroke-linecap: round; }
-.route-line.ridden { stroke: var(--ridden); }
-.route-line.booked { stroke: var(--booked); }
-.route-line.planned { stroke: var(--planned); }
 .route-line.not-started { stroke: var(--not-started); }
+.route-line.draft { stroke: var(--draft); }
+.route-line.locked { stroke: var(--locked); }
+.route-line.ridden { stroke: var(--ridden); }
 
 .city-mark { fill: var(--link); }
 .work-mark { fill: var(--work); }
@@ -392,8 +399,8 @@ h2 {
 
 .swatch { width: 22px; height: 4px; border-radius: 99px; display: inline-block; }
 .swatch.ridden { background: var(--ridden); }
-.swatch.booked { background: var(--booked); }
-.swatch.planned { background: var(--planned); }
+.swatch.locked { background: var(--locked); }
+.swatch.draft { background: var(--draft); }
 .swatch.not-started {
   height: 0;
   background: none;

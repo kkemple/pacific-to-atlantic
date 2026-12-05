@@ -1,6 +1,7 @@
-export const LEG_STATUSES = ["ridden", "booked", "planned", "not-started"] as const;
-export type LegStatus = (typeof LEG_STATUSES)[number];
-export type FallbackStatus = Exclude<LegStatus, "ridden">;
+export const RIDE_PROGRESSES = ["ridden", "not-started"] as const;
+export type RideProgress = (typeof RIDE_PROGRESSES)[number];
+export const PLAN_STATES = ["locked", "draft"] as const;
+export type PlanState = (typeof PLAN_STATES)[number];
 export type LegKind = "ride" | "work";
 
 export type PublicLeg = {
@@ -11,8 +12,8 @@ export type PublicLeg = {
   fromPlace: string;
   toPlace: string;
   miles: number | null;
-  status: LegStatus;
-  fallbackStatus: FallbackStatus;
+  plan: PlanState;
+  progress: RideProgress;
   riddenSavedAt: string | null;
   roadNote: string;
   workWeek: boolean;
@@ -46,7 +47,8 @@ export type PublicViewLeg = {
   kind: LegKind;
   title: string;
   miles: number | null;
-  status: LegStatus;
+  plan: PlanState;
+  progress: RideProgress;
   roadNote: string;
   fromPlace: string;
   toPlace: string;
@@ -65,7 +67,8 @@ export type PublicViewLog = {
 export type RouteSegment = {
   fromId: string;
   toId: string;
-  status: LegStatus;
+  plan: PlanState;
+  progress: RideProgress;
 };
 
 export type PublicView = {
@@ -79,7 +82,7 @@ export type PublicView = {
   legCount: number;
   rideCount: number;
   workCount: number;
-  bookedOrDone: number;
+  lockedRides: number;
   milesEntered: number;
   legs: PublicViewLeg[];
   logs: PublicViewLog[];

@@ -66,25 +66,25 @@ There is no GPS or live location feed.
 
 ### Public record
 
-Route copy, the 14 legs (title, places, miles, status, road note, work-week flag), the dated nights and hotels, the fuel, the planning **percent**, the publish delay in hours, and ride-log entries (leg, note, photo id, save time).
+Route copy, the 14 legs (title, places, miles, plan, ride progress, road note, work-week flag), the dated nights and hotels, the fuel, the planning **percent**, the publish delay in hours, and ride-log entries (leg, note, photo id, save time).
 
 The save time is how the delay is calculated. It is not rendered.
 
 ### Private record
 
-Private notes: per-leg fuel / lodging / food / spent amounts he types in, the budget table, the planning checklist, and notes for shipping, the carrier, the dealer, the flight, and work. The dated itinerary, hotels, and fuel are public. These note fields start empty. There is no GPS.
+Private notes: per-leg reservation (none, held, or confirmed with a confirmation number), fuel / lodging / food / spent amounts he types in, the budget table, the planning checklist, and notes for shipping, the carrier, the dealer, the flight, and work. The dated itinerary, hotels, and fuel are public. Reservation numbers stay off the public page. These note fields start empty. There is no GPS.
 
 ### Publish delay
 
 Ridden status and ride-log entries go public as soon as they are saved. The admin Trip page has one control, **Publish delay**, in hours or days. `0` is the default and means off.
 
-When the delay is N hours, a leg marked ridden keeps showing its previous public status (booked, planned, or not started) until N hours after that save. Log entries stay off the page for the same window. The check runs in the request that renders the page. `Cache-Control` and `CDN-Cache-Control` are `max-age=0` so a cache cannot freeze a hidden or just-released status.
+When the delay is N hours, a leg marked ridden keeps showing not started until N hours after that save. Plan stays visible. Log entries stay off the page for the same window. The check runs in the request that renders the page. `Cache-Control` and `CDN-Cache-Control` are `max-age=0` so a cache cannot freeze a hidden or just-released progress.
 
 Rebuilding the site on save would not do this: the delay would only move when something wrote again.
 
 ## Import
 
-`/admin` → Import. Paste JSON. Unknown keys are dropped. Ridden statuses and log lines are stamped with the import time on the server (a timestamp in the file cannot skip the delay). Photos are added from the log form, not from JSON.
+`/admin` → Import. Paste JSON. Unknown keys are dropped. Ridden progress and log lines are stamped with the import time on the server (a timestamp in the file cannot skip the delay). Photos are added from the log form, not from JSON.
 
 ```json
 {
@@ -92,7 +92,7 @@ Rebuilding the site on save would not do this: the delay would only move when so
     "delayHours": 0,
     "planningPercent": 0,
     "departureLabel": "May 2027",
-    "legs": [{ "id": "sf-reno", "miles": null, "roadNote": "", "status": "not-started" }]
+    "legs": [{ "id": "sf-reno", "miles": null, "roadNote": "", "plan": "draft", "progress": "not-started" }]
   },
   "private": {
     "departOn": "",
@@ -113,7 +113,8 @@ Rebuilding the site on save would not do this: the delay would only move when so
         "fuel": "",
         "lodging": "",
         "food": "",
-        "spent": ""
+        "spent": "",
+        "reservation": { "kind": "none" }
       }
     }
   },
