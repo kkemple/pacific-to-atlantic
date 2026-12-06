@@ -6,7 +6,7 @@ import { createRouteSeed } from "../src/data/route";
 import { planLabel, progressLabel } from "../src/lib/format";
 import { PLAN_STATES, RIDE_PROGRESSES } from "../src/lib/public-types";
 import { viewPublic } from "../src/lib/publish";
-import { loadPublicView, readPrivate, readPublic, saveLeg } from "../src/server/data";
+import { importDocument, loadPublicView, readPrivate, readPublic, saveLeg } from "../src/server/data";
 import { dispatchAdmin } from "../src/server/handlers";
 import {
   ConfirmationNumber,
@@ -192,16 +192,15 @@ describe("reservation", () => {
       const booked = pub.legs.find((leg) => leg.id === "reno-wendover");
       const planned = pub.legs.find((leg) => leg.id === "wendover-slc");
       const fresh = pub.legs.find((leg) => leg.id === "slc-moab");
-      assert.equal(reno?.plan, "draft");
+      assert.equal(reno?.plan, "locked");
       assert.equal(reno?.progress, "ridden");
       assert.equal(reno?.riddenSavedAt, "2027-06-06T12:00:00.000Z");
-      assert.equal(booked?.plan, "draft");
+      assert.equal(booked?.plan, "locked");
       assert.equal(booked?.progress, "not-started");
       assert.equal(planned?.plan, "draft");
       assert.equal(planned?.progress, "not-started");
       assert.equal(fresh?.plan, "draft");
       assert.equal(fresh?.progress, "not-started");
-      assert.equal(pub.legs.every((leg) => leg.plan === "draft"), true);
       assert.equal("status" in (reno ?? {}), false);
 
       const priv = await readPrivate();
@@ -218,7 +217,43 @@ describe("reservation", () => {
       assert.equal(serialized.includes('"planned"'), false);
       assert.equal(serialized.includes("reservation"), false);
       assert.equal(view.legs.find((leg) => leg.id === "sf-reno")?.progress, "ridden");
-      assert.equal(view.lockedRides, 0);
+      assert.equal(view.legs.find((leg) => leg.id === "sf-reno")?.plan, "locked");
+      assert.equal(view.lockedRides, 2);
+    });
+  });
+
+  test("legacy status migrates on import", async () => {
+    await withStores(async () => {
+      await readPublic();
+      await importDocument(
+        JSON.stringify({
+          public: {
+            legs: [
+              { id: "sf-reno", status: "ridden", fallbackStatus: "booked" },
+              { id: "reno-wendover", status: "booked", fallbackStatus: "booked" },
+              { id: "wendover-slc", status: "planned", fallbackStatus: "planned" },
+              { id: "slc-moab", status: "not-started", fallbackStatus: "not-started" },
+            ],
+          },
+        }),
+      );
+      const pub = await readPublic();
+      const reno = pub.legs.find((leg) => leg.id === "sf-reno");
+      const booked = pub.legs.find((leg) => leg.id === "reno-wendover");
+      const planned = pub.legs.find((leg) => leg.id === "wendover-slc");
+      const fresh = pub.legs.find((leg) => leg.id === "slc-moab");
+      assert.equal(reno?.plan, "locked");
+      assert.equal(reno?.progress, "ridden");
+      assert.equal(booked?.plan, "locked");
+      assert.equal(booked?.progress, "not-started");
+      assert.equal(planned?.plan, "draft");
+      assert.equal(planned?.progress, "not-started");
+      assert.equal(fresh?.plan, "draft");
+      assert.equal(fresh?.progress, "not-started");
+      const priv = await readPrivate();
+      for (const id of ["sf-reno", "reno-wendover", "wendover-slc", "slc-moab"]) {
+        assert.equal(priv.legs[id]?.reservation.kind, "none", id);
+      }
     });
   });
 });
