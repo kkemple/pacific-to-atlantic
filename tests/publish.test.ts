@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { describe, test } from "node:test";
 import { PLANNED_TOTAL_MILES, RIDE_MILES } from "../src/data/plan";
 import { createRouteSeed } from "../src/data/route";
@@ -29,6 +30,10 @@ describe("publish delay", () => {
 
     const view = viewPublic(seed, NOW);
     assert.equal(view.lockedRides, 0);
+    const home = readFileSync(new URL("../src/pages/index.astro", import.meta.url), "utf8");
+    const figures = home.slice(home.indexOf('<ul class="figures">'), home.indexOf("</ul>", home.indexOf('<ul class="figures">')));
+    assert.match(figures, /figure-label">Rides</);
+    assert.equal(figures.includes("Locked"), false);
     assert.equal(view.rideCount, 11);
     assert.equal(view.workCount, 3);
     assert.equal(view.logs.length, 0);

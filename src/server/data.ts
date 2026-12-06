@@ -429,10 +429,10 @@ function applyPublicImport(trip: PublicTrip, value: unknown, now: Date): void {
     if (typeof row.miles === "number") leg.miles = parseMiles(String(row.miles));
     const explicitPlan = asPlan(typeof row.plan === "string" ? row.plan : "");
     const explicitProgress = asProgress(typeof row.progress === "string" ? row.progress : "");
-    const legacy = typeof row.status === "string" ? legacyProgress(row.status) : null;
+    const legacy = legacyMigration(fieldString(row.status), fieldString(row.fallbackStatus));
     if (!explicitPlan && !explicitProgress && !legacy) continue;
     if (explicitPlan) leg.plan = explicitPlan;
-    else if (legacy) leg.plan = "draft";
+    else if (legacy) leg.plan = legacy.plan;
     const nextProgress = explicitProgress ?? legacy?.progress ?? null;
     if (nextProgress) applyProgress(leg, nextProgress, leg.progress, now);
   }
@@ -699,23 +699,29 @@ function asProgress(value: string): RideProgress | null {
   return null;
 }
 
-function legacyProgress(status: string): { progress: RideProgress } | null {
-  if (status === "ridden") return { progress: "ridden" };
-  if (status === "booked" || status === "planned" || status === "not-started") return { progress: "not-started" };
-  return null;
+function legacyMigration(status: string, fallbackStatus: string): { plan: PlanState; progress: RideProgress } | null {
+  if (status !== "ridden" && status !== "booked" && status !== "planned" && status !== "not-started") return null;
+  const planSource = status === "ridden" ? fallbackStatus : status;
+  return {
+    plan: planSource === "booked" ? "locked" : "draft",
+    progress: status === "ridden" ? "ridden" : "not-started",
+  };
 }
 
 function storedPlan(row: Record<string, unknown>): PlanState {
   const plan = asPlan(typeof row.plan === "string" ? row.plan : "");
   if (plan) return plan;
-  return "draft";
+  return legacyMigration(fieldString(row.status), fieldString(row.fallbackStatus))?.plan ?? "draft";
 }
 
 function storedProgress(row: Record<string, unknown>): RideProgress {
   const progress = asProgress(typeof row.progress === "string" ? row.progress : "");
   if (progress) return progress;
-  const legacy = legacyProgress(typeof row.status === "string" ? row.status : "");
-  return legacy?.progress ?? "not-started";
+  return legacyMigration(fieldString(row.status), fieldString(row.fallbackStatus))?.progress ?? "not-started";
+}
+
+function fieldString(value: unknown): string {
+  return typeof value === "string" ? value : "";
 }
 
 function applyProgress(leg: PublicLeg, progress: RideProgress, previous: RideProgress, now: Date): void {
