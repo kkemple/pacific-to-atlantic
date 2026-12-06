@@ -82,7 +82,7 @@ export type PublicView = {
   legCount: number;
   rideCount: number;
   workCount: number;
-  lockedRides: number;
+  lockedOrRidden: number;
   milesEntered: number;
   legs: PublicViewLeg[];
   logs: PublicViewLog[];

@@ -29,7 +29,7 @@ describe("publish delay", () => {
     assert.equal("home" in seed, false);
 
     const view = viewPublic(seed, NOW);
-    assert.equal(view.lockedRides, 0);
+    assert.equal(view.lockedOrRidden, 0);
     const home = readFileSync(new URL("../src/pages/index.astro", import.meta.url), "utf8");
     const figures = home.slice(home.indexOf('<ul class="figures">'), home.indexOf("</ul>", home.indexOf('<ul class="figures">')));
     assert.match(figures, /figure-label">Rides</);
@@ -46,7 +46,7 @@ describe("publish delay", () => {
     const reno = view.legs.find((leg) => leg.id === "sf-reno");
     assert.equal(reno?.progress, "ridden");
     assert.equal(reno?.plan, "locked");
-    assert.equal(view.lockedRides, 1);
+    assert.equal(view.lockedOrRidden, 1);
     assert.equal(view.logs.length, 1);
     assert.equal(view.logs[0]?.body, "The pass was clear");
     assert.equal(JSON.stringify(view).includes(STAMP), false);
@@ -57,11 +57,11 @@ describe("publish delay", () => {
     const reno = released.legs.find((leg) => leg.id === "sf-reno");
     assert.equal(reno?.plan, "draft");
     assert.equal(reno?.progress, "ridden");
-    assert.equal(released.lockedRides, 1);
+    assert.equal(released.lockedOrRidden, 1);
 
     const waiting = viewPublic(draftRidden("2099-08-06T13:00:00.000Z", 48), NOW);
     assert.equal(waiting.legs.find((leg) => leg.id === "sf-reno")?.progress, "not-started");
-    assert.equal(waiting.lockedRides, 0);
+    assert.equal(waiting.lockedOrRidden, 0);
   });
 
   test("a delay hides ridden status and log entries until it elapses", () => {
@@ -69,7 +69,7 @@ describe("publish delay", () => {
     assert.equal(waiting.legs.find((leg) => leg.id === "sf-reno")?.progress, "not-started");
     assert.equal(waiting.legs.find((leg) => leg.id === "sf-reno")?.plan, "locked");
     assert.equal(waiting.logs.length, 0);
-    assert.equal(waiting.lockedRides, 1);
+    assert.equal(waiting.lockedOrRidden, 1);
 
     const ready = viewPublic(withProgress("2099-08-06T11:00:00.000Z", 48), NOW);
     assert.equal(ready.legs.find((leg) => leg.id === "sf-reno")?.progress, "ridden");

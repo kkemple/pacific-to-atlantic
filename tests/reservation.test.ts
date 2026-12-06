@@ -218,7 +218,7 @@ describe("reservation", () => {
       assert.equal(serialized.includes("reservation"), false);
       assert.equal(view.legs.find((leg) => leg.id === "sf-reno")?.progress, "ridden");
       assert.equal(view.legs.find((leg) => leg.id === "sf-reno")?.plan, "locked");
-      assert.equal(view.lockedRides, 2);
+      assert.equal(view.lockedOrRidden, 2);
     });
   });
 

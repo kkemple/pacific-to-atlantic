@@ -67,7 +67,7 @@ export function viewPublic(trip: PublicTrip, now: Date): PublicView {
     legCount: viewLegs.length,
     rideCount: rides.length,
     workCount: viewLegs.filter((leg) => leg.kind === "work").length,
-    lockedRides: rides.filter((leg) => leg.plan === "locked").length,
+    lockedOrRidden: rides.filter((leg) => leg.plan === "locked" || leg.progress === "ridden").length,
     milesEntered,
     legs: viewLegs,
     logs,

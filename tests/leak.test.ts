@@ -54,7 +54,7 @@ const VIEW_KEYS = new Set([
   "legCount",
   "rideCount",
   "workCount",
-  "lockedRides",
+  "lockedOrRidden",
   "milesEntered",
   "legs",
   "logs",
