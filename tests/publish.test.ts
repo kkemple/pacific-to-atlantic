@@ -52,6 +52,18 @@ describe("publish delay", () => {
     assert.equal(JSON.stringify(view).includes(STAMP), false);
   });
 
+  test("a released ridden draft ride counts toward the public figure", () => {
+    const released = viewPublic(draftRidden(STAMP, 0), NOW);
+    const reno = released.legs.find((leg) => leg.id === "sf-reno");
+    assert.equal(reno?.plan, "draft");
+    assert.equal(reno?.progress, "ridden");
+    assert.equal(released.lockedRides, 1);
+
+    const waiting = viewPublic(draftRidden("2099-08-06T13:00:00.000Z", 48), NOW);
+    assert.equal(waiting.legs.find((leg) => leg.id === "sf-reno")?.progress, "not-started");
+    assert.equal(waiting.lockedRides, 0);
+  });
+
   test("a delay hides ridden status and log entries until it elapses", () => {
     const waiting = viewPublic(withProgress("2099-08-06T13:00:00.000Z", 48), NOW);
     assert.equal(waiting.legs.find((leg) => leg.id === "sf-reno")?.progress, "not-started");
@@ -72,6 +84,17 @@ describe("publish delay", () => {
     assert.equal(isReleased(null, 0, NOW), true);
   });
 });
+
+function draftRidden(savedAt: string, delayHours: number): PublicTrip {
+  const trip = createRouteSeed();
+  trip.delayHours = delayHours;
+  const leg = trip.legs.find((item) => item.id === "sf-reno");
+  if (!leg) throw new Error("missing leg");
+  leg.progress = "ridden";
+  leg.plan = "draft";
+  leg.riddenSavedAt = savedAt;
+  return trip;
+}
 
 function withProgress(savedAt: string, delayHours: number): PublicTrip {
   const trip = createRouteSeed();
