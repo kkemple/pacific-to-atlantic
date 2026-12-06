@@ -28,8 +28,8 @@ const cityById = new Map(mapCities.map((city) => [city.id, city]));
             y1={from.y}
             x2={to.x}
             y2={to.y}
-            class:list={["route-line", segment.status]}
-            stroke-dasharray={segment.status === "not-started" ? "3 4" : undefined}
+            class:list={["route-line", segment.progress, segment.plan]}
+            stroke-dasharray={segment.progress === "not-started" ? "3 4" : undefined}
           />
         );
       })
@@ -60,9 +60,9 @@ const cityById = new Map(mapCities.map((city) => [city.id, city]));
   </svg>
   <ul class="legend">
     <li><span class="swatch ridden"></span> Ridden</li>
-    <li><span class="swatch booked"></span> Booked</li>
-    <li><span class="swatch planned"></span> Planned</li>
     <li><span class="swatch not-started"></span> Not started</li>
+    <li><span class="swatch locked"></span> Locked</li>
+    <li><span class="swatch draft"></span> Draft</li>
     <li><span class="swatch work"></span> Work week</li>
   </ul>
 </figure>

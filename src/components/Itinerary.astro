@@ -14,24 +14,27 @@ const longDays = plans.filter((plan) => (plan.fuelStops ?? 0) > 0).length;
   <h2>Itinerary</h2>
   <ol class="days">
     {
-      plans.map((plan) => (
-        <li class:list={["day", { "work-week": plan.workWeek }]}>
+      plans.map((day) => (
+        <li class:list={["day", { "work-week": day.workWeek }]}>
           <p class="day-date">
-            <span>{plan.dateStart}</span>
-            {plan.dateEnd && <span>{plan.dateEnd}</span>}
+            <span>{day.dateStart}</span>
+            {day.dateEnd && <span>{day.dateEnd}</span>}
           </p>
           <div class="day-place">
-            {plan.workWeek && <p class="band">Work week</p>}
-            <h3>{plan.workWeek ? plan.town : plan.route}</h3>
+            {day.workWeek && <p class="band">Work week</p>}
+            <h3>{day.workWeek ? day.town : day.route}</h3>
             <p class="day-stay">
-              <a href={plan.hotelUrl}>{plan.hotel}</a>
-              {plan.parking && <span> {plan.parking}</span>}
+              <a href={day.hotelUrl}>{day.hotel}</a>
+              {day.parking && <span> {day.parking}</span>}
             </p>
           </div>
-          <p class="day-miles">{plan.milesLabel}</p>
-          <p class="day-fuel">{plan.fuelLabel}</p>
-          {plan.statusText && <p class:list={["chip", plan.status]}>{plan.statusText}</p>}
-          {plan.note && <p class="day-note">{plan.note}</p>}
+          <p class="day-miles">{day.milesLabel}</p>
+          <p class="day-fuel">{day.fuelLabel}</p>
+          <div class="chips">
+            {day.planText && <p class:list={["chip", day.plan]}>{day.planText}</p>}
+            {day.progressText && <p class:list={["chip", day.progress]}>{day.progressText}</p>}
+          </div>
+          {day.note && <p class="day-note">{day.note}</p>}
         </li>
       ))
     }

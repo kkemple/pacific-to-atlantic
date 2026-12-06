@@ -9,7 +9,7 @@ import { dayPlans } from "../src/lib/itinerary";
 import { viewPublic } from "../src/lib/publish";
 
 const ADMIN_PATHS = ["/%61dmin", "/admin%2Froute", "/%2e%2e/admin", "//admin", "/ADMIN", "/admin/", "/%61dmin/import"];
-const CANARIES = ["CANARY_DEALER", "CANARY_STAY", "1999-01-02"];
+const CANARIES = ["CANARY_DEALER", "CANARY_STAY", "1999-01-02", "CONF-9K2M-4410"];
 
 type Handler = (request: Request, context?: unknown) => Promise<Response> | Response;
 
@@ -56,6 +56,7 @@ describe("built handler", { concurrency: false }, () => {
               lodging: "",
               food: "",
               spent: "",
+              reservation: { kind: "confirmed", confirmationNumber: "CONF-9K2M-4410" },
             },
           },
         },

@@ -1,7 +1,7 @@
 import { bike, fuelForRide, nights, type NightStop } from "../data/plan";
-import { formatMiles, statusLabel } from "./format";
+import { formatMiles, planLabel, progressLabel } from "./format";
 import { formatCents } from "./range";
-import type { LegStatus, PublicViewLeg } from "./public-types";
+import type { PlanState, PublicViewLeg, RideProgress } from "./public-types";
 
 export type DayPlan = {
   id: string;
@@ -16,8 +16,10 @@ export type DayPlan = {
   hotel: string;
   hotelUrl: string;
   parking: string;
-  status: LegStatus | null;
-  statusText: string | null;
+  plan: PlanState | null;
+  planText: string | null;
+  progress: RideProgress | null;
+  progressText: string | null;
   stayText: string | null;
   workWeek: boolean;
   note: string;
@@ -60,7 +62,7 @@ export function dayPlans(legs: PublicViewLeg[]): DayPlan[] {
 
 export function tripMoment(now: Date, plans: DayPlan[], legs: PublicViewLeg[], plannedMiles: number): TripMoment {
   const today = calendarDate(now);
-  const riddenMiles = legs.reduce((sum, leg) => sum + (leg.status === "ridden" ? (leg.miles ?? 0) : 0), 0);
+  const riddenMiles = legs.reduce((sum, leg) => sum + (leg.progress === "ridden" ? (leg.miles ?? 0) : 0), 0);
   const base = { riddenMiles, plannedMiles };
   const tonight = plans.find((plan) => today >= plan.from && today <= plan.through);
   if (tonight) {
@@ -100,8 +102,12 @@ function dayPlan(night: NightStop, legs: Map<string, PublicViewLeg>): DayPlan {
   const miles = fuel?.miles ?? shown?.miles ?? null;
   const workWeek = Boolean(stay?.workWeek) || night.from !== night.through;
   const separateStay = stay !== null && ride !== null && stay.id !== ride.id;
-  const statusText = shown ? statusLabel(shown.status) : null;
-  const stayText = separateStay && stay ? statusLabel(stay.status) : null;
+  const plan = shown?.plan ?? null;
+  const progress = shown?.progress ?? null;
+  const planText = plan ? planLabel(plan) : null;
+  const progressText = progress ? progressLabel(progress) : null;
+  const stayText = separateStay && stay ? progressLabel(stay.progress) : null;
+  const stayPlanText = separateStay && stay ? planLabel(stay.plan) : null;
   const span = night.from !== night.through;
   return {
     id: night.legId,
@@ -116,11 +122,22 @@ function dayPlan(night: NightStop, legs: Map<string, PublicViewLeg>): DayPlan {
     hotel: night.hotel,
     hotelUrl: night.url,
     parking: night.parking,
-    status: shown?.status ?? null,
-    statusText,
+    plan,
+    planText,
+    progress,
+    progressText,
     stayText,
     workWeek,
-    note: dayNote(workWeek, shown?.title, notes(ride?.roadNote, stay?.roadNote), rangeNote(fuel), stayText, statusText),
+    note: dayNote(
+      workWeek,
+      shown?.title,
+      notes(ride?.roadNote, stay?.roadNote),
+      rangeNote(fuel),
+      stayPlanText,
+      stayText,
+      planText,
+      progressText,
+    ),
     fuelLabel: fuelLabel(fuel),
     fuelStops: fuel ? fuel.stops : null,
   };
@@ -146,14 +163,18 @@ function dayNote(
   rideTitle: string | undefined,
   road: string,
   range: string | null,
+  stayPlanText: string | null,
   stayText: string | null,
-  statusText: string | null,
+  planText: string | null,
+  progressText: string | null,
 ): string {
   const parts: string[] = [];
   if (workWeek && rideTitle) parts.push(rideTitle + ".");
   if (road) parts.push(road);
   if (range) parts.push(range);
-  if (stayText && stayText !== statusText) parts.push(`Work stop ${stayText}.`);
+  if (stayText && (stayPlanText !== planText || stayText !== progressText)) {
+    parts.push(`Work stop ${stayPlanText ? `${stayPlanText}, ` : ""}${stayText}.`);
+  }
   return parts.join(" ");
 }
 

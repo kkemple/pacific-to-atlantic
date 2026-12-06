@@ -1,4 +1,4 @@
-import type { FallbackStatus, LegStatus, PublicLeg, PublicTrip, PublicView } from "./public-types";
+import type { PublicLeg, PublicTrip, PublicView, RideProgress } from "./public-types";
 
 const HOUR_MS = 3_600_000;
 
@@ -10,14 +10,14 @@ export function isReleased(savedAt: string | null, delayHours: number, now: Date
   return now.getTime() >= saved + delayHours * HOUR_MS;
 }
 
-export function displayStatus(
-  leg: Pick<PublicLeg, "status" | "fallbackStatus" | "riddenSavedAt">,
+export function displayProgress(
+  leg: Pick<PublicLeg, "progress" | "riddenSavedAt">,
   delayHours: number,
   now: Date,
-): LegStatus {
-  if (leg.status !== "ridden") return leg.status;
+): RideProgress {
+  if (leg.progress !== "ridden") return leg.progress;
   if (isReleased(leg.riddenSavedAt, delayHours, now)) return "ridden";
-  return leg.fallbackStatus;
+  return "not-started";
 }
 
 export function viewPublic(trip: PublicTrip, now: Date): PublicView {
@@ -32,7 +32,8 @@ export function viewPublic(trip: PublicTrip, now: Date): PublicView {
       kind: leg.kind,
       title: leg.title,
       miles: leg.miles,
-      status: displayStatus(leg, trip.delayHours, now),
+      plan: leg.plan,
+      progress: displayProgress(leg, trip.delayHours, now),
       roadNote: leg.roadNote,
       fromPlace: leg.fromPlace,
       toPlace: leg.toPlace,
@@ -66,14 +67,15 @@ export function viewPublic(trip: PublicTrip, now: Date): PublicView {
     legCount: viewLegs.length,
     rideCount: rides.length,
     workCount: viewLegs.filter((leg) => leg.kind === "work").length,
-    bookedOrDone: rides.filter((leg) => leg.status === "booked" || leg.status === "ridden").length,
+    lockedOrRidden: rides.filter((leg) => leg.plan === "locked" || leg.progress === "ridden").length,
     milesEntered,
     legs: viewLegs,
     logs,
     segments: rides.map((leg) => ({
       fromId: leg.fromPlace,
       toId: leg.toPlace,
-      status: leg.status,
+      plan: leg.plan,
+      progress: leg.progress,
     })),
   };
 }
@@ -88,8 +90,4 @@ export function delayForForm(hours: number): { amount: number; unit: "hours" | "
   if (!Number.isFinite(hours) || hours <= 0) return { amount: 0, unit: "hours" };
   if (hours >= 24 && hours % 24 === 0) return { amount: hours / 24, unit: "days" };
   return { amount: hours, unit: "hours" };
-}
-
-export function isFallbackStatus(status: LegStatus): status is FallbackStatus {
-  return status !== "ridden";
 }

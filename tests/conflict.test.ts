@@ -44,7 +44,10 @@ describe("conditional trip save", () => {
           miles: "220",
           roadNote: "I-80",
           order: "2",
-          status: "ridden",
+          plan: "locked",
+          progress: "ridden",
+          reservation: "confirmed",
+          confirmationNumber: "CONF-9K2M-4410",
           stay: "CANARY_STAY",
           on: "1999-01-02",
           dayNote: "",
@@ -57,7 +60,9 @@ describe("conditional trip save", () => {
       );
       const pub = await readPublic();
       const priv = await readPrivate();
-      assert.equal(pub.legs.find((leg) => leg.id === "sf-reno")?.status, "not-started");
+      assert.equal(pub.legs.find((leg) => leg.id === "sf-reno")?.progress, "not-started");
+      assert.equal(pub.legs.find((leg) => leg.id === "sf-reno")?.plan, "draft");
+      assert.equal(priv.legs["sf-reno"]?.reservation.kind, "none");
       assert.equal(priv.legs["sf-reno"]?.stay, "");
       assert.equal(priv.departOn, "");
       assert.deepEqual(await stores.privateStore.listByteKeys(), []);

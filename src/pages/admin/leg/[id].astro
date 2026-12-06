@@ -3,10 +3,10 @@ export const prerender = false;
 
 import AdminShell from "../../../components/AdminShell.astro";
 import { mapCities } from "../../../data/us-map";
-import { LEG_STATUSES } from "../../../lib/public-types";
-import { statusLabel } from "../../../lib/format";
+import { planLabel, progressLabel } from "../../../lib/format";
+import { PLAN_STATES, RIDE_PROGRESSES } from "../../../lib/public-types";
 import { readPrivate, readPublic } from "../../../server/data";
-import { emptyPrivateLeg } from "../../../server/private-types";
+import { emptyPrivateLeg, RESERVATION_KINDS, reservationLabel } from "../../../server/private-types";
 import { requireSession } from "../../../server/session";
 
 const denied = requireSession(Astro);
@@ -61,15 +61,23 @@ const priv = (await readPrivate()).legs[leg.id] ?? emptyPrivateLeg();
           </select>
         </label>
       </div>
+      <label class="field">
+        <span>Miles</span>
+        <input name="miles" inputmode="numeric" value={leg.miles ?? ""} />
+      </label>
       <div class="grid-2">
         <label class="field">
-          <span>Miles</span>
-          <input name="miles" inputmode="numeric" value={leg.miles ?? ""} />
+          <span>Plan</span>
+          <select name="plan">
+            {PLAN_STATES.map((plan) => <option value={plan} selected={plan === leg.plan}>{planLabel(plan)}</option>)}
+          </select>
         </label>
         <label class="field">
-          <span>Status</span>
-          <select name="status">
-            {LEG_STATUSES.map((status) => <option value={status} selected={status === leg.status}>{statusLabel(status)}</option>)}
+          <span>Progress</span>
+          <select name="progress">
+            {RIDE_PROGRESSES.map((progress) => (
+              <option value={progress} selected={progress === leg.progress}>{progressLabel(progress)}</option>
+            ))}
           </select>
         </label>
       </div>
@@ -84,6 +92,20 @@ const priv = (await readPrivate()).legs[leg.id] ?? emptyPrivateLeg();
         <span>On</span>
         <input type="date" name="on" value={priv.on} />
       </label>
+      <div class="grid-2">
+        <label class="field">
+          <span>Reservation</span>
+          <select name="reservation">
+            {RESERVATION_KINDS.map((kind) => (
+              <option value={kind} selected={kind === priv.reservation.kind}>{reservationLabel(kind)}</option>
+            ))}
+          </select>
+        </label>
+        <label class="field">
+          <span>Confirmation number</span>
+          <input name="confirmationNumber" value={priv.reservation.kind === "confirmed" ? priv.reservation.confirmationNumber.text : ""} />
+        </label>
+      </div>
       <label class="field">
         <span>Staying</span>
         <input name="stay" value={priv.stay} />
